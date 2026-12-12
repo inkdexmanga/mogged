@@ -82,6 +82,7 @@ M.hairSteps = q => { const t = q?.hairTex||'', st = q?.hairStyles||[], con = q?.
   s.push({n:'Protect at night', t:30, c: coily||waves||locs||braids ? 'Durag, bonnet or satin scarf, or a satin pillowcase. Cotton pulls moisture out and causes frizz and breakage.' : 'A satin pillowcase cuts friction and frizz. Never sleep on soaking wet hair.'});
   return s; };
 const prog = id => { const p = M.PROGRAMS.find(x=>x.id===id); if(p?.build){ const q = S.priv.find(x=>x.id==='quiz'); return {...p, steps:M.hairSteps(q?.a), mins:Math.max(6, Math.round(M.hairSteps(q?.a).reduce((n,s)=>n+(s.t||90),0)/60))}; } return p; };
+M.prog = prog;
 
 const W = {tab:'blueprint', busy:false};
 const logDoc = () => S.priv.find(x=>x.id==='workouts') || {log:[]};

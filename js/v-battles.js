@@ -27,6 +27,7 @@ M.views.battles = (v, param) => {
   if(!me.adult){ v.innerHTML = M.head('Mog Battles','') + `<div class="empty"><b>Mog Battles are for adults only</b>You can still level up through challenges, Shorts and Community.</div>`; return; }
   if(!S.sample && me.battleOptIn) M.loadFaceModel().catch(()=>{});
   if(!me.battleOptIn){ optIn(v); return; }
+  S.live = ['battles','profiles','tentries','votes']; M.claimTourney && setTimeout(M.claimTourney, 600);
   const rk = M.rankOf(me.mmr||1000); const ends = M.seasonEnds(); const dl = Math.ceil((ends-Date.now())/864e5);
   const mine = S.data.battles.filter(b=>b.p1===S.uid||b.p2===S.uid||b.target===S.uid);
   const incoming = mine.filter(b=>b.status==='challenge'&&b.target===S.uid);
@@ -55,6 +56,7 @@ M.views.battles = (v, param) => {
   <section class="card" style="margin-top:14px"><div class="row between"><div><h3 style="margin:0">Real players only</h3><div class="small muted">Every opponent is a real MOGGED player. No bots, no fake profiles, never yourself or someone you've blocked.</div></div>
     <div class="row"><span class="pill ok">${new Set([...live.map(l=>l[0]), ...searching.filter(b=>Date.now()-b.at<30*60e3).map(b=>b.p1)]).size} online</span><span class="pill red">${searching.filter(b=>b.mode===B.mode).length} searching ${B.mode}</span></div></div>
     ${searching.length? `<div class="row" style="margin-top:12px">${searching.slice(0,10).map(b=>`<a href="#user" data-user="${esc(b.p1)}" class="row" style="gap:6px;background:var(--s1);border:1px solid var(--line);border-radius:999px;padding:4px 10px 4px 4px">${M.av(b.p1,28)}<span class="small"><b>${esc(M.name(b.p1))}</b> <span class="muted">${esc(M.rankOf(M.P(b.p1).mmr||1000).n)} · ${b.mode}</span></span></a>`).join('')}</div>` : `<p class="small muted" style="margin:10px 0 0">Nobody is in the queue right now. Join it and the next real player who searches gets matched with you, or challenge someone directly.</p>`}</section>
+  ${M.tourneyCard?M.tourneyCard():''}
   ${B.busy && B.busy!=='rand'?`<div class="note" style="margin-top:14px"><div class="row"><div class="spin" style="margin:0"></div> ${esc(B.busy)}</div></div>`:''}
   ${incoming.length?`<div class="sec"><h2>Incoming challenges</h2></div><div class="list">${incoming.map(b=>`<div class="li">${M.av(b.p1,40)}<div style="flex:1"><b>${esc(M.name(b.p1))}</b> challenged you<div class="small muted">${b.mode==='ranked'?'Ranked':'Casual'} · ${M.ago(b.at)} ago</div></div><button class="btn sm" data-dec="${esc(b.id)}">Decline</button><button class="btn sm p" data-acc="${esc(b.id)}">Accept</button></div>`).join('')}</div>`:''}
   ${waiting.length||stuck.length?`<div class="sec"><h2>Waiting</h2></div><div class="list">${waiting.map(b=>`<div class="li"><div class="spin" style="margin:0"></div><div style="flex:1"><b>${b.status==='open'?'Searching for an opponent':'Waiting for '+esc(M.name(b.target))}</b><div class="small muted">${b.mode} · you'll get a notification when it's judged</div></div><button class="btn sm" data-cancel="${esc(b.id)}">Cancel</button></div>`).join('')}${stuck.map(b=>`<div class="li"><div style="flex:1"><b>Judging stalled</b><div class="small muted">vs ${esc(M.name(b.p1===S.uid?b.p2:b.p1))}</div></div><button class="btn sm p" data-judge="${esc(b.id)}">Retry judging</button></div>`).join('')}</div>`:''}
@@ -213,6 +215,7 @@ async function judge(id, myBlob){
 }
 
 /* each player applies their own result to their own profile, once */
+M._bt = {submitPhoto: t=>submitPhoto(t), accept: b=>accept(b), judge: id=>judge(id)};
 M.claimBattles = () => {
   if(!S.me) return;
   const claimed = new Set(S.me.claimedB||[]);

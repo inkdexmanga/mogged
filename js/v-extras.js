@@ -72,12 +72,13 @@ M.dailyReward = () => {
   if(!S.me?.username || !S.me.agreedAt) return;
   const t = M.today(); if(S.me.loginDay === t) return;
   const y = new Date(); y.setDate(y.getDate()-1);
-  const streak = S.me.loginDay === M.today(y) ? (S.me.loginStreak||0) + 1 : 1;
+  const gap = S.me.loginDay && M.streakAfterGap ? M.streakAfterGap(S.me.loginDay, S.me.loginStreak||0) : {streak: S.me.loginDay === M.today(y) ? (S.me.loginStreak||0) + 1 : 1, used:0};
+  const streak = gap.streak;
   const idx = (streak-1) % 7, coins = REWARDS[idx], xp = 10 + idx*5;
-  const box = M.modal(`<div style="text-align:center"><span class="pill red">Daily reward</span><h1 style="margin:12px 0 4px">Day ${streak}</h1><p class="muted" style="margin:0 0 16px">${streak>1?'Streak kept. ':''}Come back every day for bigger rewards.</p>
+  const box = M.modal(`<div style="text-align:center"><span class="pill red">Daily reward</span><h1 style="margin:12px 0 4px">Day ${streak}</h1><p class="muted" style="margin:0 0 16px">${gap.used?`A streak freeze saved your streak (${gap.used} used). `:streak>1?'Streak kept. ':''}Come back every day for bigger rewards.</p>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:6px;margin-bottom:18px">${REWARDS.map((c,i)=>`<div class="card" style="padding:10px 2px;text-align:center;${i===idx?'border-color:#FF3030;box-shadow:0 0 18px -4px #ff3030':i<idx?'opacity:.45':''}"><div class="small muted">Day ${i+1}</div><div class="coin small" style="justify-content:center;margin-top:4px">${c}</div>${i===6?'<div class="small red" style="margin-top:2px">Chest</div>':''}</div>`).join('')}</div>
     <button class="btn p" id="dr" style="min-width:200px">Claim <span class="coin">${coins}</span></button></div>`);
-  box.querySelector('#dr').onclick = () => { M.close(); M.saveMe({loginDay:t, loginStreak:streak, bestLogin:Math.max(streak, S.me.bestLogin||0)}); M.grant(xp, coins, `Daily reward · day ${streak}`); if(idx===6) setTimeout(()=>M.grant(50,100,'Weekly chest'),900); };
+  box.querySelector('#dr').onclick = () => { M.close(); M.saveMe({loginDay:t, loginStreak:streak, bestLogin:Math.max(streak, S.me.bestLogin||0), freezes:Math.max(0,(S.me.freezes||0)-gap.used)}); M.streakMilestone&&M.streakMilestone(streak); M.grant(xp, coins, `Daily reward · day ${streak}`); if(idx===6) setTimeout(()=>M.grant(50,100,'Weekly chest'),900); };
 };
 
 /* ---------- weekly recap ---------- */

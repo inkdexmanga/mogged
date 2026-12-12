@@ -108,7 +108,7 @@ M.views.home = v => {
   const pending = S.data.battles.filter(b=>b.status==='challenge' && b.target===S.uid).length;
   const vids = S.data.videos.filter(x=>!M.hidden('v',x.id)&&!M.blocked(x.uid)&&x.vis!=='followers'&&(x.uid===S.uid||M.visible(x.uid,'videos'))&&(x.uid===S.uid||M.isFollowing(x.uid)||M.inAudience(x))).map(x=>({x,r:M.reach(x)})).sort((a,b)=>(b.r.tier==='featured')-(a.r.tier==='featured') || b.r.eng-a.r.eng || b.x.at-a.x.at).slice(0,6).map(o=>o.x);
   const bg = me.equip?.bg || 'bg-dark';
-  v.innerHTML = `${M.storyBar()}
+  v.innerHTML = `${M.storyBar()}${M.onlineBar?M.onlineBar():''}
   <section class="card glow ${esc(bg)}" style="padding:clamp(20px,4vw,36px);position:relative;overflow:hidden">
     <div class="row between" style="align-items:flex-start">
       <div class="row" style="gap:18px;flex-wrap:nowrap">${M.av(S.uid,84)}

@@ -65,6 +65,8 @@ function attach(local){
   sub(M.col('likes').limit(1000), l=>S.likes=l, 'likes');
   sub(M.col('flags').limit(1000), l=>S.flags=l, 'flags');
   sub(M.col('bans').limit(1000), l=>S.bans=l, 'bans');
+  sub(M.col('tentries').limit(2000), l=>S.data.tentries=l, 'tentries');
+  sub(M.col('votes').limit(4000), l=>S.data.votes=l, 'votes');
   sub(M.col('notifications').where('to','==',S.uid).limit(200), l=>S.notes=l, 'notes');
   sub(M.col('battles').orderBy('at','desc').limit(500), l=>S.data.battles=l, 'battles');
   sub(M.col('videos').orderBy('at','desc').limit(300), l=>S.data.videos=l, 'videos');

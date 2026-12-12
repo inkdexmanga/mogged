@@ -124,7 +124,11 @@ M.ITEMS = [
  // invite rewards
  {id:'t-recruit',type:'title',name:'Recruiter',rarity:'epic',invite:3},
  {id:'fr-plug',type:'frame',name:'The Plug',rarity:'legendary',invite:10},
- {id:'t-ambassador',type:'title',name:'MOGGED Ambassador',rarity:'mythic',invite:25}
+ {id:'t-ambassador',type:'title',name:'MOGGED Ambassador',rarity:'mythic',invite:25},
+ // streaks + tournaments
+ {id:'t-unstoppable',type:'title',name:'Unstoppable',rarity:'epic',streak:30},
+ {id:'fr-inferno',type:'frame',name:'Inferno',rarity:'mythic',streak:100},
+ {id:'t-weekly',type:'title',name:'Weekly Champion',rarity:'legendary',tourney:true}
 ];
 M.item = id => M.ITEMS.find(i=>i.id===id);
 
@@ -288,7 +292,7 @@ document.addEventListener('click', e => { const a=e.target.closest('[data-user]'
 M.GROUPS = [
   {id:'home', n:'Home', ic:'home', r:[['home','Home']]},
   {id:'glow', n:'Glow-Up', ic:'glowup', r:[['glowup','Progress'],['analysis','AI scan'],['workouts','Workouts']]},
-  {id:'battle', n:'Battles', ic:'battles', r:[['battles','Battles'],['leaderboards','Rankings']]},
+  {id:'battle', n:'Battles', ic:'battles', r:[['battles','Battles'],['arena','Watch & vote'],['leaderboards','Rankings']]},
   {id:'social', n:'Social', ic:'shorts', r:[['shorts','Shorts'],['community','Community'],['shop','Shop'],['creator','Creator']]},
   {id:'me', n:'Me', ic:'profile', r:[['profile','Profile'],['customize','Customize'],['trading','Trading'],['settings','Settings']]}];
 M.groupOf = r => M.GROUPS.find(g=>g.r.some(x=>x[0]===r));
@@ -329,11 +333,11 @@ M.paintChrome = () => {
   const n = M.inboxCount(), due = M.ciDue?.().due;
   const badge = (el, txt) => { if(!el) return; el.querySelector('.nb')?.remove(); if(txt) el.insertAdjacentHTML('beforeend', `<span class="nb">${txt}</span>`); };
   badge(M.$('#sidenav a[data-r=messages]'), n||''); badge(M.$('#sidenav a[data-g=glow]'), due?'!':''); badge(M.$('#bottom a[data-g=glow]'), due?'!':'');
-  M.$('#sidecard').innerHTML = `<a href="#profile" class="card" style="display:block;padding:14px">
+  M.$('#sidecard').innerHTML = `${M.streakChip&&S.me.loginStreak?`<div style="margin-bottom:8px">${M.streakChip()}<span class="small muted">day streak</span></div>`:''}<a href="#profile" class="card" style="display:block;padding:14px">
     <div class="row" style="flex-wrap:nowrap">${M.av(S.uid,40)}<div class="col" style="gap:0;overflow:hidden">${M.nm(S.uid)}<span class="small muted">Lv ${lv.level} · ${rk.n}</span></div></div>
     <div class="bar" style="margin:10px 0 6px"><i style="width:${lv.pct}%"></i></div>
     <div class="row between small"><span class="coin">${M.int(S.me.coins)}</span><span class="muted">${lv.into}/${lv.need} XP</span></div></a>`;
-  M.$('#topstats').innerHTML = `<span class="coin small">${M.int(S.me.coins)}</span><a class="btn ghost sm" href="#create" aria-label="Create" style="width:40px;padding:0">${M.ic('plus')}</a><a class="btn ghost sm" href="#messages" aria-label="Inbox" style="position:relative;width:40px;padding:0">${M.ic('messages')}${n?`<span class="nb">${n}</span>`:''}</a>`;
+  M.$('#topstats').innerHTML = `${M.streakChip?M.streakChip():''}<span class="coin small">${M.int(S.me.coins)}</span><a class="btn ghost sm" href="#create" aria-label="Create" style="width:40px;padding:0">${M.ic('plus')}</a><a class="btn ghost sm" href="#messages" aria-label="Inbox" style="position:relative;width:40px;padding:0">${M.ic('messages')}${n?`<span class="nb">${n}</span>`:''}</a>`;
 };
 M.showNotes = () => {
   const list = (S.notes||[]).slice().sort((a,b)=>b.at-a.at).slice(0,40);

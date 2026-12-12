@@ -56,7 +56,9 @@ M.views.onboard = v => {
       await M.write(()=>M.doc('profiles/'+S.uid).set(prof),'create your profile');
       S.me = prof; M.paintChrome();
       M.clearRef(); M.toast(`Welcome to MOGGED. <span class="coin">${250+bonus}</span> starter coins${bonus?' (invite bonus included)':''}`,'ok');
-      if(M.firstRun) M.firstRun(); else { location.hash='home'; M.render(); }
+      const g = M.claimGuestScan ? await M.claimGuestScan() : null;
+      if(g && M.openAnalysis){ S.firstRun = true; M.openAnalysis(g); M.go('analysis'); }
+      else if(M.firstRun) M.firstRun(); else { location.hash='home'; M.render(); }
     }catch(e){ $('#obDone').disabled=false; $('#obDone').textContent='Enter MOGGED'; }
   });
 };
@@ -125,6 +127,7 @@ M.views.home = v => {
     <a href="#create"><span class="e">➕</span>Post</a>
   </div>
 
+  ${M.suggestCard?M.suggestCard():''}
   ${(()=>{ // only ONE nudge at a time, most important first
     const due = M.ciDue?.()?.due;
     const list = [due && (S.me.startDone || M.checkins?.().length) ? M.ciBanner() : '', M.startCard(), M.recapCard(), M.pushCard?M.pushCard():'', M.installCard?M.installCard():'', M.challengeCard?M.challengeCard():'', M.inviteCard?M.inviteCard():''].filter(h=>h && h.trim());

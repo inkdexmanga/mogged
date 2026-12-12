@@ -2,6 +2,7 @@
 {
 const S = M.S, esc = M.esc;
 const A = {file:null, blob:null, url:'', busy:false, result:null, keep:true, err:''};
+M.openAnalysis = rec => { A.result = rec; A.url = rec.photo ? M.blob(rec.photo) : ''; A.blob = null; };
 
 M.radar = (scores, compare) => {
   const n = M.CATS.length, cx=170, cy=170, R=118;

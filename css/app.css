@@ -398,3 +398,12 @@ input[type=range]{accent-color:#FF3030}
 .mtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px}
 .mtiles a{display:flex;gap:14px;align-items:center;padding:18px;border-radius:16px;background:var(--s1);border:1px solid var(--line);color:#fff;text-decoration:none}
 .mtiles a:hover{border-color:var(--red)}.mtiles .e{font-size:28px}.mtiles b{display:block}.mtiles small{color:var(--mut)}
+
+/* guest scan + suggestions */
+.gsbtn{display:flex;align-items:center;gap:14px;width:100%;margin:0 0 14px;padding:16px 18px;border-radius:18px;border:1px solid #ff3030;background:linear-gradient(135deg,rgba(255,48,48,.28),rgba(255,48,48,.06));color:#fff;cursor:pointer;text-align:left;font:inherit;box-shadow:0 0 30px rgba(255,48,48,.25)}
+.gsbtn span:first-child{font-size:30px}.gsbtn span:nth-child(2){flex:1}.gsbtn b{display:block;font-size:17px}.gsbtn small{color:#ddd}.gsbtn span:last-child{font-size:28px;color:#ff3030}
+.gslock{position:relative;margin-top:10px}.gsblur{filter:blur(7px);user-select:none}
+.gsover{position:absolute;left:0;right:0;bottom:0;padding:40px 10px 12px;text-align:center;font-weight:800;background:linear-gradient(transparent,#0b0b0b 60%)}
+.sugrow{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}.sugrow::-webkit-scrollbar{display:none}
+.sug{flex:0 0 132px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 10px;border-radius:16px;background:var(--s1);border:1px solid var(--line);text-align:center;min-width:0}
+.sug b,.sug .small{max-width:110px}.sug .btn{width:100%;margin-top:4px}

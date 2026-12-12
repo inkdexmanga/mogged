@@ -22,6 +22,7 @@ const authView = (mode='login', note='') => new Promise(res => {
   const draw = () => {
     v.innerHTML = `<div style="max-width:440px;margin:5vh auto 0"><div class="boot-logo" style="text-align:center">MOGGED<span>.</span></div><p class="muted" style="text-align:center;margin-bottom:${ref?10:20}px">Rate. Improve. Compete. Mog.</p>
      ${vs?`<div class="note ok" style="margin-bottom:14px;text-align:center;border-color:#FF3030">⚔️ <b>@${esc(vs)}</b> challenged you to a Mog Battle. Join free to accept, plus <span class="coin">100</span> bonus coins.</div>`:ref?`<div class="note ok" style="margin-bottom:14px;text-align:center"><b>@${esc(ref)}</b> invited you. Join now for <span class="coin">100</span> bonus coins.</div>`:''}
+     ${mode!=='reset'?`<button class="gsbtn" data-guestscan><span>📸</span><span><b>Try a free face scan</b><small>No account needed · 10 seconds</small></span><span>›</span></button>`:''}
      <div class="card glow">
       <div class="row" style="margin-bottom:14px">${[['login','Log in'],['signup','Create account']].map(([k,l])=>`<button class="chip ${mode===k?'on':''}" data-m="${k}">${l}</button>`).join('')}</div>
       ${mode==='reset' ? `<h2>Reset password</h2><label class="f">Email<input type="email" id="ae" autocomplete="email" style="width:100%;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:11px 13px;min-height:44px"></label>`
@@ -48,6 +49,7 @@ const authView = (mode='login', note='') => new Promise(res => {
        <div class="lguides"><span class="small muted">Free guides:</span>${M.GUIDES.map(([u,t])=>`<a href="/${u}/">${t}</a>`).join('')}</div>
      </div>`:''}`;
     v.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{ mode=b.dataset.m; note=''; draw(); });
+    M.authSignup = () => { mode='signup'; note=''; draw(); window.scrollTo({top:0,behavior:'smooth'}); setTimeout(()=>v.querySelector('#ae')?.focus(),300); };
     v.querySelector('#lcta')&&(v.querySelector('#lcta').onclick=()=>{ mode='signup'; note=''; draw(); window.scrollTo({top:0,behavior:'smooth'}); setTimeout(()=>v.querySelector('#ae')?.focus(),300); });
     v.querySelector('#adev').onclick = () => { window.MOGGED_DEVICE = true; resolve(null); };
     const go = async () => {

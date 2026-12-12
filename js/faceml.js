@@ -214,7 +214,7 @@ M.localAnalyze = async (blob) => {
   const strongest = sorted.slice(0,3).map(([k])=>k), focus = sorted.slice(-2).reverse().map(([k])=>k);
   const summary = `Measured on your device from 478 face points. Your strongest areas are ${strongest.map(M.catName).map(s=>s.toLowerCase()).join(', ')}. ` +
     `${quality.score<6?'Photo quality is holding your scores back, so retake it in better light for a fairer read. ':''}Angle, lens and lighting change these numbers, so compare photos taken the same way.`;
-  return {...base, eligible:true, reason:'', quality, categories:cats, summary, strongest, focus, metrics:{tilt:r1(m.tilt), fwhr:Math.round(m.fwhr*100)/100, thirds:Math.round(m.thirds*100)/100, sym:Math.round(m.sym*1000)/1000}, shape:m.shape};
+  return {...base, eligible:true, reason:'', quality, categories:cats, summary, strongest, focus, metrics:{tilt:r1(m.tilt), fwhr:Math.round(m.fwhr*100)/100, thirds:Math.round(m.thirds*100)/100, sym:Math.round(m.sym*1000)/1000}, faceShape:M.faceShapeOf(m.Q), shape:m.shape};
 };
 
 /* live camera guide: quick check on one video frame. Returns {ok, msg} */
@@ -236,6 +236,31 @@ M.liveCheck = async (video) => {
   if(px.mean > 215) return {ok:false, msg:'Too bright. Step out of direct light.'};
   if(px.sideBalance > .12) return {ok:false, msg:'Light is uneven. Turn toward the light.'};
   return {ok:true, msg:'Perfect. Hold still.'};
+};
+
+/* ---------- landmarks for overlays, face shape and try-on ---------- */
+M.landmarks = async (blob) => {
+  const {canvas, res} = await detect(blob);
+  const f = res.faceLandmarks?.[0]; if(!f) return null;
+  const m = measure(f, canvas.width, canvas.height);
+  return {canvas, w:canvas.width, h:canvas.height, P:m.P, Q:m.Q, m};
+};
+const SHAPES = {
+  oval:   {r:[1.42,.09], j:[.80,.06], f:[.86,.07]},
+  round:  {r:[1.20,.08], j:[.84,.06], f:[.86,.08]},
+  square: {r:[1.24,.09], j:[.93,.05], f:[.90,.07]},
+  oblong: {r:[1.62,.09], j:[.86,.07], f:[.88,.07]},
+  heart:  {r:[1.38,.12], j:[.74,.05], f:[.96,.05]},
+  diamond:{r:[1.40,.12], j:[.74,.05], f:[.76,.05]}
+};
+M.faceShapeOf = (Q) => {
+  const len = (Q[152].y - Q[10].y) * 1.16;              // landmark 10 sits below the hairline
+  const cheek = Math.abs(Q[454].x - Q[234].x), jaw = Math.abs(Q[397].x - Q[172].x), fore = Math.abs(Q[284].x - Q[54].x);
+  const v = {r: len/cheek, j: jaw/cheek, f: fore/cheek};
+  const sc = Object.fromEntries(Object.entries(SHAPES).map(([k,t]) => [k, ['r','j','f'].reduce((s,x) => s - ((v[x]-t[x][0])/t[x][1])**2, 0)]));
+  const ranked = Object.entries(sc).sort((a,b) => b[1]-a[1]);
+  const gap = ranked[0][1] - ranked[1][1];
+  return {shape: ranked[0][0], runnerUp: ranked[1][0], confidence: gap > 2 ? 'high' : gap > .7 ? 'medium' : 'low', ratios: {length: Math.round(v.r*100)/100, jaw: Math.round(v.j*100)/100, forehead: Math.round(v.f*100)/100}};
 };
 
 M.localJudge = async (blobA, blobB) => {

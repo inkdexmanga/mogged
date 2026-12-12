@@ -73,7 +73,7 @@ async function run(){
     const sc = scoreMap(r); const overall = M.overall(sc);
     let photo = '';
     if(A.keep){ try{ photo = await M.upload(A.blob, {private:true}); }catch(e){ M.toast(esc(e.message)); } }
-    const rec = {kind:'analysis', at:Date.now(), photo, overall, scores:sc, categories:r.categories, quality:r.quality, summary:r.summary, strongest:r.strongest, focus:r.focus};
+    const rec = {kind:'analysis', at:Date.now(), photo, overall, scores:sc, categories:r.categories, quality:r.quality, summary:r.summary, strongest:r.strongest, focus:r.focus, faceShape:r.faceShape||null};
     const id = 'a-'+M.rid();
     await M.write(()=>M.myCol().doc(id).set(rec),'save your analysis');
     if(photo) await M.myCol().doc('p-'+M.rid()).set({kind:'progress', at:rec.at, photo, note:'AI analysis check-in', overall, analysisId:id, tags:['analysis']}).catch(()=>{});
@@ -107,6 +107,7 @@ function renderResult(v, r, url, hist){
       <div>${M.radar(sc, prev?.scores)}${prev?'<p class="small muted" style="text-align:center">Dashed line: your previous analysis</p>':''}</div>
     </div>
   </section>
+  <div id="fsbox">${M.faceShapeCard?M.faceShapeCard(r.faceShape, !!url):''}</div>
   <div class="grid g3" style="margin-top:16px">
     <div class="card"><h3>Photo quality ${M.fmt(r.quality?.score||0)}/10</h3><div class="small list">${['lighting','angle','sharpness'].map(k=>`<div><b>${k[0].toUpperCase()+k.slice(1)}:</b> <span class="muted">${esc(r.quality?.[k]||'—')}</span></div>`).join('')}<div><b>Filters:</b> <span class="muted">${esc(r.quality?.filters||'none')}</span></div></div>${r.quality?.tip?`<p class="note" style="margin:10px 0 0">${esc(r.quality.tip)}</p>`:''}</div>
     <div class="card"><h3>Focus areas</h3><div class="list">${(r.focus||[]).map(k=>`<div class="row between"><b>${esc(M.catName(k))}</b><span>${M.fmt(r.categories[k]?.score||0)}</span></div>`).join('')||'<span class="muted small">None flagged</span>'}</div><button class="btn p" id="plan" style="margin-top:14px;width:100%">Make my 30-day plan</button></div>
@@ -122,6 +123,8 @@ function renderResult(v, r, url, hist){
     ${c.improvements?.length?`<div class="small"><b>Try</b><ul style="margin:4px 0 0;padding-left:18px">${c.improvements.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>`:''}
   </div>`).join('')}</div>`;
   v.querySelector('#back').onclick = () => { A.result=null; A.blob=null; if(A.url&&A.url.startsWith('blob:')) URL.revokeObjectURL(A.url); A.url=''; M.render(); };
+  M.facePhoto = url || null;
+  if(!r.faceShape && url && M.landmarks){ fetch(url).then(x=>x.blob()).then(M.landmarks).then(L=>{ if(!L) return; const box=v.querySelector('#fsbox'); if(box) box.innerHTML=M.faceShapeCard(M.faceShapeOf(L.Q), true); }).catch(()=>{}); }
   v.querySelector('#plan').onclick = () => { A.result=null; M.go('glowup','plan'); };
   v.querySelector('#shareScore') && (v.querySelector('#shareScore').onclick = () => M.shareScore(r, url));
 }

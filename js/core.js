@@ -329,7 +329,9 @@ window.addEventListener('hashchange', ()=>{ if(!S.viaGo) S.param = null; S.viaGo
 M.paintNav = () => {
   M.$('#sidenav').innerHTML = M.GROUPS.map(g=>`<a href="#${g.r[0][0]}" data-g="${g.id}">${M.ic(g.ic)}<span>${g.n}</span></a>`).join('')
     + `<a href="#messages" data-r="messages">${M.ic('messages')}<span>Inbox</span></a><a href="#create" class="btn p" style="margin-top:10px;justify-content:center;color:#fff">${M.ic('plus')} Create</a>`;
-  M.$('#bottom').innerHTML = M.GROUPS.map(g=>`<a href="#${g.r[0][0]}" data-g="${g.id}">${M.ic(g.ic)}<span>${g.n}</span></a>`).join('');
+  const bt = M.GROUPS.map(g=>`<a href="#${g.r[0][0]}" data-g="${g.id}">${M.ic(g.ic)}<span>${g.n}</span></a>`);
+  bt.splice(4, 0, `<a href="#messages" data-r="messages">${M.ic('messages')}<span>Inbox</span></a>`);  // Home · Glow-Up · Battles · Social · Inbox · Me
+  M.$('#bottom').innerHTML = bt.join('');
 };
 M.inboxCount = () => (S.notes||[]).filter(n=>n.at>(S.me?.readAt||0)).length + (M.unreadDMs ? M.unreadDMs() : 0);
 M.paintChrome = () => {
@@ -337,12 +339,12 @@ M.paintChrome = () => {
   const lv = M.levelOf(S.me.xp||0), rk = M.rankOf(S.me.mmr||1000);
   const n = M.inboxCount(), due = M.ciDue?.().due;
   const badge = (el, txt) => { if(!el) return; el.querySelector('.nb')?.remove(); if(txt) el.insertAdjacentHTML('beforeend', `<span class="nb">${txt}</span>`); };
-  badge(M.$('#sidenav a[data-r=messages]'), n||''); badge(M.$('#sidenav a[data-g=glow]'), due?'!':''); badge(M.$('#bottom a[data-g=glow]'), due?'!':'');
+  badge(M.$('#sidenav a[data-r=messages]'), n||''); badge(M.$('#bottom a[data-r=messages]'), n?(n>99?'99+':n):''); badge(M.$('#sidenav a[data-g=glow]'), due?'!':''); badge(M.$('#bottom a[data-g=glow]'), due?'!':'');
   M.$('#sidecard').innerHTML = `${M.streakChip&&S.me.loginStreak?`<div style="margin-bottom:8px">${M.streakChip()}<span class="small muted">day streak</span></div>`:''}<a href="#profile" class="card" style="display:block;padding:14px">
     <div class="row" style="flex-wrap:nowrap">${M.av(S.uid,40)}<div class="col" style="gap:0;overflow:hidden">${M.nm(S.uid)}<span class="small muted">Lv ${lv.level} · ${rk.n}</span></div></div>
     <div class="bar" style="margin:10px 0 6px"><i style="width:${lv.pct}%"></i></div>
     <div class="row between small"><span class="coin">${M.int(S.me.coins)}</span><span class="muted">${lv.into}/${lv.need} XP</span></div></a>${M.feedbackButton?M.feedbackButton():''}`;
-  M.$('#topstats').innerHTML = `${M.streakChip?M.streakChip():''}<span class="coin small">${M.int(S.me.coins)}</span><a class="btn ghost sm" href="#create" aria-label="Create" style="width:40px;padding:0">${M.ic('plus')}</a><a class="btn ghost sm" href="#messages" aria-label="Inbox" style="position:relative;width:40px;padding:0">${M.ic('messages')}${n?`<span class="nb">${n}</span>`:''}</a>`;
+  M.$('#topstats').innerHTML = `${M.streakChip?M.streakChip():''}<span class="coin small">${M.int(S.me.coins)}</span><a class="btn ghost sm" href="#create" aria-label="Create" style="width:40px;padding:0">${M.ic('plus')}</a>`;
 };
 M.showNotes = () => {
   const list = (S.notes||[]).slice().sort((a,b)=>b.at-a.at).slice(0,40);

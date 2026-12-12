@@ -160,7 +160,7 @@ M.sendDM = async (peer, text) => {
   const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, k, enc.encode(text.slice(0,1000)));
   const first = !S.dms.some(m=>m.c===convo(peer));
   const ref = await M.col('dms').add({c:convo(peer), from:S.uid, to:peer, iv:b64(iv), ct:b64(ct), at:Date.now()});
-  plain[ref.id] = text.slice(0,1000); if(first) M.notify(peer, `${S.me.username} sent you a message`, 'messages');
+  plain[ref.id] = text.slice(0,1000); if(first) M.notify(peer, `${S.me.username} sent you a message`, 'messages'); else M.pushFor && setTimeout(()=>M.pushFor(peer, 'dm'), 800);
 };
 function reportMsg(id, peer){
   const text = plain[id]||'';

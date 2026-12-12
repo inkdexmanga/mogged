@@ -127,6 +127,7 @@ M.views.home = v => {
   ${(S.me.startDone || M.checkins?.().length) ? M.ciBanner() : ''}
   ${M.startCard()}
   ${M.recapCard()}
+  ${M.pushCard?M.pushCard():''}
   ${M.installCard?M.installCard():''}
   ${M.inviteCard?M.inviteCard():''}
 

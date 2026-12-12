@@ -118,3 +118,10 @@ create policy media_delete on storage.objects for delete to authenticated using 
 --    Supabase → Authentication → Users → copy your User UID, then run:
 --    insert into public.app_config(key, value) values ('owner', 'PASTE-YOUR-USER-UID-HERE')
 --      on conflict (key) do update set value = excluded.value;
+
+-- MOGGED phone notifications: private tables only the notification function can use
+create table if not exists public.push_keys (id int primary key, public_key text not null, private_key text not null);
+create table if not exists public.push_sent (id text primary key, at timestamptz not null default now());
+alter table public.push_keys enable row level security;
+alter table public.push_sent enable row level security;
+revoke all on public.push_keys, public.push_sent from anon, authenticated;

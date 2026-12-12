@@ -6,6 +6,7 @@ const C = window.MOGGED_CONFIG || {};
 const esc = M.esc;
 const ready = !!(C.supabaseUrl && C.supabaseAnonKey && window.supabase?.createClient);
 const sb = ready ? window.supabase.createClient(C.supabaseUrl, C.supabaseAnonKey, {auth:{persistSession:true, autoRefreshToken:true}}) : null;
+M.fn = async (name, body, method='POST') => { if(!sb) throw new Error('offline'); const {data, error} = await sb.functions.invoke(name, method==='GET'?{method:'GET'}:{body}); if(error) throw error; return data; };
 M.sb = sb;
 let session = null;
 

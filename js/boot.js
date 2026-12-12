@@ -93,7 +93,7 @@ function attach(local){
 function ready(){
   S.ready = true;
   if(!S.local){ const beat = () => { if(S.me?.username && document.visibilityState==='visible' && Date.now()-(S.me.lastSeen||0) > 110e3) M.saveMe({lastSeen:Date.now()}); }; setTimeout(beat, 3000); setInterval(beat, 120e3); document.addEventListener('visibilitychange', beat); }
-  if(S.me?.username){ rollover(); if(!S.me.agreedAt) setTimeout(()=>M.showRules(true), 400); if(!S.local) setTimeout(()=>M.dmReady?.().catch(()=>{}), 2500); }
+  if(S.me?.username){ rollover(); if(!S.me.agreedAt) setTimeout(()=>M.showRules(true), 400); if(!S.local) setTimeout(()=>M.dmReady?.().catch(()=>{}), 2500); if(!S.local) M.checkPush?.().then(()=>{}); }
   M.paintChrome();
   M.render();
   setTimeout(()=>{ if(S.me?.username){ M.checkAch(); M.claimBattles?.(); M.settleTrades?.(); } }, 1500);

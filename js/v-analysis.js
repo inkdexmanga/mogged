@@ -95,7 +95,7 @@ function renderResult(v, r, url, hist){
   <section class="card glow" style="padding:clamp(18px,3vw,32px)">
     <div class="grid g2" style="align-items:center">
       <div class="row" style="gap:20px;flex-wrap:nowrap;align-items:flex-start">
-        ${url?`<img src="${url}" alt="Analyzed photo" style="width:clamp(110px,22vw,180px);aspect-ratio:4/5;object-fit:cover;border-radius:14px;border:1px solid #333">`:''}
+        ${url?`<img src="${url}" alt="Analyzed photo" style="width:clamp(96px,28vw,180px);flex:0 0 auto;aspect-ratio:4/5;object-fit:cover;border-radius:14px;border:1px solid #333">`:''}
         <div><div class="small muted">Overall presentation</div>
           <div style="font-family:var(--fd);font-size:clamp(72px,12vw,120px);line-height:.95" class="nm-grad">${M.fmt(r.overall)}</div>
           ${prev?`<span class="pill ${r.overall>=prev.overall?'ok':'warn'}">${r.overall>=prev.overall?'+':''}${M.fmt(r.overall-prev.overall)} vs ${new Date(prev.at).toLocaleDateString()}</span>`:''}

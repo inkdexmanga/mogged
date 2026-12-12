@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MOGGED.</title>
+<meta name="description" content="MOGGED. Rate. Improve. Compete. Mog. AI glow-up blueprint, weekly check-ins, workouts, ranked 1v1 battles, shorts and stories.">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:title" content="MOGGED.">
+<meta property="og:description" content="Rate. Improve. Compete. Mog.">
+<meta property="og:image" content="thumb.jpg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="claude:search" content="MOGGED is a black and electric-red glow-up social app. People get an AI breakdown of a selfie, track their progress over 30, 60 and 90 days, and enter opt-in 1v1 face-rating battles with ranked seasons. It also has a vertical short-video feed, product reviews, community boards, levels, coins and cosmetic profile frames. It resembles a looksmaxxing app crossed with a competitive gaming profile.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@900&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <a class="logo" href="#home">MOGGED<span>.</span></a>
+    <nav id="sidenav"></nav>
+    <div id="sidecard"></div>
+  </aside>
+  <div id="main">
+    <header id="top">
+      <a class="logo sm" href="#home">MOGGED<span>.</span></a>
+      <div id="topstats" class="row" style="gap:8px"></div>
+    </header>
+    <main id="view"><div class="boot"><div class="boot-logo">MOGGED<span>.</span></div><p>Rate. Improve. Compete. Mog.</p><div class="spin"></div><p class="muted" id="bootmsg">Connecting…</p></div></main>
+  </div>
+  <nav id="bottom"></nav>
+</div>
+<div id="modal" hidden></div>
+<div id="toasts"></div>
+<script>window.MOGGED_STANDALONE = true;</script>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="js/core.js"></script>
+<script src="js/local.js"></script>
+<script src="js/standalone.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/v-home.js"></script>
+<script src="js/v-analysis.js"></script>
+<script src="js/v-battles.js"></script>
+<script src="js/v-shorts.js"></script>
+<script src="js/v-shop.js"></script>
+<script src="js/v-social.js"></script>
+<script src="js/v-workouts.js"></script>
+<script src="js/v-blueprint.js"></script>
+<script src="js/v-trade.js"></script>
+<script src="js/v-dm.js"></script>
+<script src="js/v-checkin.js"></script>
+<script src="js/v-stories.js"></script>
+<script src="js/v-extras.js"></script>
+<script src="js/boot.js"></script>
+</body>
+</html>

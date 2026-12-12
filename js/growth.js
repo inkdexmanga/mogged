@@ -8,8 +8,10 @@ const PER_INVITE = {coins:100, xp:50}, NEW_USER_BONUS = 100;
 // remember who invited this visitor (?ref=username), then tidy the address bar
 try{
   const ref = new URLSearchParams(location.search).get('ref');
+  const crew = new URLSearchParams(location.search).get('crew');
   if(ref && /^[A-Za-z0-9_]{3,18}$/.test(ref)) localStorage.setItem('mogged.ref', ref.toLowerCase());
-  if(ref) history.replaceState(null, '', location.pathname + location.hash);
+  if(crew && /^c[\w-]{3,40}$/.test(crew)) localStorage.setItem('mogged.crew', crew);
+  if(ref || crew) history.replaceState(null, '', location.pathname + location.hash);
 }catch(e){}
 M.pendingRef = () => { try{ return localStorage.getItem('mogged.ref') || ''; }catch(e){ return ''; } };
 M.clearRef = () => { try{ localStorage.removeItem('mogged.ref'); }catch(e){} };

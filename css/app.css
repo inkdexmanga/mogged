@@ -305,3 +305,13 @@ body.camopen{overflow:hidden}
 .vside .vname{position:absolute;left:6px;bottom:6px;font-size:12px;font-weight:800;background:#000a;padding:2px 6px;border-radius:6px}
 .vside .vscore{position:absolute;right:6px;top:6px;font-family:var(--fd);font-size:22px;background:#000a;padding:0 6px;border-radius:6px}
 .vbar{height:8px;background:#333;border-radius:9px;overflow:hidden;margin:10px 0 4px}.vbar i{display:block;height:100%;background:#FF3030}
+/* duets */
+.sh.duet>video:not(.duetsrc){position:absolute;right:0;top:0;width:50%!important;height:100%!important;object-fit:cover}
+.sh.duet>video.duetsrc{position:absolute;left:0;top:0;width:50%;height:100%;object-fit:cover;border-right:2px solid #000}
+.sh .duettag{position:absolute;top:58px;left:10px;z-index:3;background:#000a;border:1px solid #333;color:#fff;font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;text-decoration:none}
+.duetrec{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0;aspect-ratio:9/8;max-height:56vh}
+.duetrec video{width:100%;height:100%;object-fit:cover;border-radius:12px;background:#000}.duetrec video.mirror{transform:scaleX(-1)}
+#dcount{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--fd);font-size:120px;color:#fff;text-shadow:0 0 30px #FF3030;pointer-events:none}
+/* crews */
+.crewtag{display:inline-block;font-family:var(--fd);letter-spacing:1px;font-size:12px;line-height:1;padding:4px 6px;border-radius:6px;background:#2a0000;border:1px solid #FF3030;color:#fff;text-decoration:none;vertical-align:middle}
+.crewtag.big{font-size:18px;padding:6px 10px}

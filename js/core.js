@@ -293,7 +293,7 @@ M.GROUPS = [
   {id:'home', n:'Home', ic:'home', r:[['home','Home']]},
   {id:'glow', n:'Glow-Up', ic:'glowup', r:[['glowup','Progress'],['analysis','AI scan'],['workouts','Workouts']]},
   {id:'battle', n:'Battles', ic:'battles', r:[['battles','Battles'],['arena','Watch & vote'],['leaderboards','Rankings']]},
-  {id:'social', n:'Social', ic:'shorts', r:[['shorts','Shorts'],['community','Community'],['shop','Shop'],['creator','Creator']]},
+  {id:'social', n:'Social', ic:'shorts', r:[['shorts','Shorts'],['crews','Crews'],['community','Community'],['shop','Shop'],['creator','Creator']]},
   {id:'me', n:'Me', ic:'profile', r:[['profile','Profile'],['customize','Customize'],['trading','Trading'],['settings','Settings']]}];
 M.groupOf = r => M.GROUPS.find(g=>g.r.some(x=>x[0]===r));
 M.NAV = M.GROUPS.flatMap(g=>g.r);

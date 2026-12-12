@@ -70,6 +70,7 @@ M.views.shorts = (v, param) => {
   const fd = v.querySelector('#feed'); if(!fd) return;
   const io = new IntersectionObserver(es => es.forEach(e => { const vid=e.target.querySelector('video'); if(e.isIntersecting && e.intersectionRatio>.6){ vid.muted=SH.muted; vid.play().catch(()=>{}); markSeen(e.target.dataset.id); const id=e.target.dataset.id; clearTimeout(e.target._vt); e.target._vt=setTimeout(()=>M.addView(id),2000); } else { clearTimeout(e.target._vt); vid.pause(); } }), {root:fd, threshold:[.6]});
   fd.querySelectorAll('.sh').forEach(el=>{ io.observe(el); const vd=el.querySelector('video'), bar=el.querySelector('.shprog i'); vd.addEventListener('timeupdate',()=>{ if(vd.duration) bar.style.width=(vd.currentTime/vd.duration*100)+'%'; }); });
+  M.syncDuets && M.syncDuets(fd);
   S.cleanup = () => { io.disconnect(); fd.querySelectorAll('video').forEach(x=>x.pause()); };
   let tapT = null;
   fd.addEventListener('click', e => {
@@ -96,7 +97,8 @@ function card(x){
   const liked = M.liked('v-'+x.id), me=x.uid===S.uid, fol=M.isFollowing(x.uid);
   const nc = S.data.comments.filter(c=>c.t==='v-'+x.id && !M.hidden('c',c.id)).length;
   const btn = (a,icon,label,on) => `<button data-a="${a}" aria-label="${a}" class="shbtn" style="color:${on?'#FF3030':'#fff'}"><span>${M.ic(icon,on)}</span>${label}</button>`;
-  return `<div class="sh" data-id="${esc(x.id)}">
+  const duet = M.duetMarkup ? M.duetMarkup(x) : '';
+  return `<div class="sh ${duet?'duet':''}" data-id="${esc(x.id)}">${duet}
     <video src="${M.blob(x.asset)}" ${x.thumb?`poster="${M.blob(x.thumb)}"`:''} loop playsinline muted preload="metadata"></video>
     <div class="shtap"></div><div class="shplay">${M.ic('shorts')}</div>
     ${x.overlay?`<div class="shover">${esc(x.overlay)}</div>`:''}
@@ -138,6 +140,7 @@ function more(x){
   const me = x.uid===S.uid || S.owner;
   const box = M.modal(`<h2>Options</h2><div class="list">
     <button class="li" data-o="save" style="cursor:pointer">${M.ic('bookmark',(S.me.saved?.videos||[]).includes(x.id))} ${(S.me.saved?.videos||[]).includes(x.id)?'Unsave':'Save'}</button><button class="li" data-o="share" style="cursor:pointer">${M.ic('share')} Copy to share</button>
+    ${!S.local&&!x.duetOf?`<button class="li" data-o="duet" style="cursor:pointer">${M.ic('shorts')} Duet this short</button>`:''}
     ${me?`<button class="li" data-o="del" style="cursor:pointer">${M.ic('trash')} Delete this short</button>`:''}
     ${x.uid!==S.uid?`<button class="li" data-o="rep" style="cursor:pointer">${M.ic('flag')} Report</button><button class="li" data-o="block" style="cursor:pointer">${M.ic('x')} Block @${esc(M.name(x.uid))}</button>`:''}
     <button class="li" data-close style="cursor:pointer">Cancel</button></div>`);
@@ -145,6 +148,7 @@ function more(x){
     if(o==='save'){ const s=S.me.saved?.videos||[]; M.saveMe({saved:{...(S.me.saved||{}), videos: s.includes(x.id)?s.filter(i=>i!==x.id):[...s,x.id]}}); M.toast(s.includes(x.id)?'Removed from saved':'Saved','ok'); }
     if(o==='share'){ navigator.clipboard?.writeText(`${x.caption||'Check this out'} · on MOGGED by @${M.name(x.uid)}`).then(()=>M.toast('Copied to share','ok'),()=>M.toast('Copy failed')); }
     if(o==='del' && await M.ask('Delete this short?','It\'s removed from MOGGED for good.','Delete')){ await M.write(()=>M.doc('videos/'+x.id).delete(),'delete'); M.unupload(x.asset); M.unupload(x.thumb); if(x.uid===S.uid) M.saveMe({counts:{...(S.me.counts||{}), videos:Math.max(0,(S.me.counts?.videos||1)-1)}}); M.toast('Deleted','ok'); M.render(); }
+    if(o==='duet') M.startDuet(x);
     if(o==='rep') M.report('v', x.id, x.uid);
     if(o==='block') M.block(x.uid);
   });
@@ -157,10 +161,10 @@ const frameAt = (url, t) => new Promise((res,rej)=>{ const vd=document.createEle
   vd.onseeked=()=>{ const s=Math.min(1,720/Math.max(vd.videoWidth,vd.videoHeight)); const c=document.createElement('canvas'); c.width=vd.videoWidth*s|0; c.height=vd.videoHeight*s|0; c.getContext('2d').drawImage(vd,0,0,c.width,c.height); c.toBlob(b=>b?res({blob:b,dur:vd.duration,w:vd.videoWidth,h:vd.videoHeight}):rej(new Error('thumb')),'image/jpeg',.8); };
   vd.onerror=()=>rej(new Error('This video format can\'t be read here. Try MP4 (H.264) or WebM.')); });
 
-M.uploadShort = () => {
+M.uploadShort = (opts={}) => {
   if(S.local) return M.toast('Sign in to post shorts. Others can\'t see device-only posts.');
   if(!S.assets){ M.toast('Uploading isn\'t available for your account here. Ask the owner to make you a Contributor.'); return; }
-  const box = M.modal(`<div class="row between"><h2>Upload a short</h2><button class="btn sm" data-close>Close</button></div>
+  const box = M.modal(`<div class="row between"><h2>${opts.duetOf?'Post your duet':'Upload a short'}</h2><button class="btn sm" data-close>Close</button></div>
    <div class="grid g2"><div>
      <div id="vp" style="aspect-ratio:9/16;max-height:420px;background:#050505;border:2px dashed #333;border-radius:14px;display:grid;place-items:center;overflow:hidden;cursor:pointer;margin:0 auto"><div style="text-align:center;padding:16px"><span class="red" style="display:block;width:40px;margin:auto">${M.ic('upload')}</span><b>Choose a video</b><div class="small muted">MP4 or WebM, up to 32 MB. Vertical looks best.</div></div></div>
      <button class="btn sm" id="rec" style="margin-top:8px;width:100%">Record with camera (phones)</button>
@@ -188,6 +192,8 @@ M.uploadShort = () => {
     }catch(e){ um.textContent=e.message; file=null; }
   };
   const paintThumbs = () => { box.querySelector('#thumbs').innerHTML = `<span class="small muted" style="width:100%">Thumbnail</span>`+thumbs.map((t,i)=>`<button data-t="${i}" style="border:2px solid ${i===pick?'#FF3030':'#333'};border-radius:8px;padding:0;width:64px;aspect-ratio:9/16;overflow:hidden;background:#000;cursor:pointer"><img src="${URL.createObjectURL(t.blob)}" style="width:100%;height:100%;object-fit:cover"></button>`).join(''); box.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{pick=+b.dataset.t;paintThumbs();}); };
+  if(opts.file) setTimeout(()=>take(opts.file), 50);
+  if(opts.duetOf){ const src=(S.data.videos||[]).find(v=>v.id===opts.duetOf); box.querySelector('#cap').value = src?`Duet with @${M.name(src.uid)}`:''; }
   box.querySelector('#vp').onclick = async () => { if(!file) take(await M.pickFile('video/mp4,video/webm,video/quicktime,video/*')); };
   box.querySelector('#rec').onclick = async () => take(await M.pickFile('video/*', true));
   box.querySelector('#post').onclick = async () => {
@@ -209,8 +215,9 @@ M.uploadShort = () => {
       um.textContent='Uploading video…';
       const asset = await M.upload(up); um.textContent='Uploading thumbnail…';
       const thumb = await M.upload(thumbs[pick].blob, {private:true});
-      await M.write(()=>M.col('videos').add({uid:S.uid, asset, thumb, caption:caption.slice(0,300), overlay:overlay.slice(0,60), tags, cat:box.querySelector('#ct').value, vis:box.querySelector('#vs').value, dur:meta.dur, at:Date.now()}),'post');
+      await M.write(()=>M.col('videos').add({uid:S.uid, asset, thumb, caption:caption.slice(0,300), overlay:overlay.slice(0,60), tags, cat:box.querySelector('#ct').value, vis:box.querySelector('#vs').value, dur:meta.dur, duetOf:opts.duetOf||null, at:Date.now()}),'post');
       M.saveMe({counts:{...(S.me.counts||{}), videos:(S.me.counts?.videos||0)+1}});
+      if(opts.duetOf){ const src=(S.data.videos||[]).find(v=>v.id===opts.duetOf); if(src) M.notify(src.uid, `${S.me.username} made a duet with your short`, 'shorts'); }
       M.close();
       if(M.capOk('video',3)) M.grant(40,25,'Short posted'); else M.grant(5,0,'Short posted');
       SH.cat='For you'; M.go('shorts');

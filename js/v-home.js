@@ -98,6 +98,7 @@ const quick = pending => `<div class="grid g4" style="margin-top:16px">
 /* ---------- home ---------- */
 M.views.home = v => {
   M.claimInvites && setTimeout(M.claimInvites, 400);
+  { const pc = M.pendingCrew && M.pendingCrew(); if(pc && !S.local){ setTimeout(()=>M.go('crews', pc), 300); } }
   S.live = ['profiles','battles','videos','priv','notes','wall','likes','stories'];
   const me = S.me, lv = M.levelOf(me.xp||0), rk = M.rankOf(me.mmr||1000);
   const ends = M.seasonEnds(); const daysLeft = Math.ceil((ends-Date.now())/864e5);

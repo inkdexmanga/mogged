@@ -44,7 +44,7 @@ function profileView(v, uid){
       ${hasStory?`<button class="stb" data-story="${esc(uid)}" style="width:auto"><span class="ring"><span>${M.av(uid,96)}</span></span></button>`:`<span>${M.av(uid,96)}</span>`}
       <div class="pstats">${stat(M.int(wall.length+vids.length),'posts')}${stat(M.int(M.followers(uid)),'followers','followers')}${stat(M.int(M.followingCount(uid)),'following','following')}</div>
     </div>
-    <div style="margin-top:12px"><div style="font-size:20px">${M.nm(uid)}</div>${M.title(uid)}<div class="row" style="margin-top:6px">${M.badges(uid)}</div>
+    <div style="margin-top:12px"><div style="font-size:20px">${M.nm(uid)} ${M.crewTag?M.crewTag(uid):''}</div>${M.title(uid)}<div class="row" style="margin-top:6px">${M.badges(uid)}</div>
       ${p.bio&&!priv?`<p style="margin:8px 0 0;max-width:640px;white-space:pre-wrap">${esc(p.bio)}</p>`:''}</div>
     <div class="pbtns">${me? `<button class="btn" id="edit">Edit profile</button><button class="btn" id="shp">Share profile</button>${!S.local?`<button class="btn" id="ast" aria-label="Add story" style="flex:0 0 44px;padding:0">${M.ic('plus')}</button>`:''}`
        : `<button class="btn ${M.isFollowing(uid)?'':'p'}" id="fol">${M.isFollowing(uid)?'Following':'Follow'}</button>${!S.local?'<button class="btn" id="dmb">Message</button>':''}<button class="btn" id="more" aria-label="More" style="flex:0 0 44px;padding:0">⋯</button>`}</div>

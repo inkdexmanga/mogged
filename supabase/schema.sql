@@ -41,6 +41,9 @@ $$;
 create or replace function public.can_write(p text, row_owner uuid, d jsonb) returns boolean language sql stable as $$
   select case
     when auth.uid() is null then false
+    -- bans: only the owner sets them, and a banned account can't create or change anything
+    when p like 'bans/%' then is_app_owner()
+    when exists (select 1 from public.docs b where b.path = 'bans/' || auth.uid()::text) then false
     when p like 'data/users/%' then seg(p,3) = auth.uid()::text
     when p like 'profiles/%'   then seg(p,2) = auth.uid()::text or is_app_owner()
     when p like 'views/%'      then seg(p,2) = auth.uid()::text

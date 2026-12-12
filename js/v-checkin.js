@@ -74,7 +74,7 @@ M.startCheckin = () => {
       const btn = box.querySelector('#sv'); btn.disabled = true; btn.textContent = 'Saving…';
       const before = M.ciDue();
       try{
-        const angles = {}; for(const a of got) angles[a.k] = await M.upload(shots[a.k]);
+        const angles = {}; for(const a of got) angles[a.k] = await M.upload(shots[a.k], {private:true});
         const id = 'ci-'+M.rid(), at = Date.now(), note = box.querySelector('#cn').value.trim().slice(0,140);
         const early = !before.first && !before.due;
         const onTime = before.first || (before.overdue||0) <= 2;

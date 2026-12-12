@@ -113,7 +113,7 @@ M.shareRecap = async () => {
   ctx.fillStyle='#777'; ctx.font='600 30px Inter, sans-serif'; ctx.textAlign='center'; ctx.fillText('RATE. IMPROVE. COMPETE. MOG.', W/2, H-80);
   const blob = await toBlob(c);
   const box = M.modal(`<div class="row between"><h2 style="margin:0">Share your week</h2><button class="btn sm" data-close>Close</button></div><img src="${URL.createObjectURL(blob)}" alt="Weekly recap" style="height:min(60vh,520px);margin:12px auto;border-radius:12px"><div class="row" style="justify-content:center"><button class="btn p" id="rs">Post to story</button></div>`);
-  box.querySelector('#rs').onclick = async () => { try{ const img = await M.upload(blob); await M.col('stories').add({uid:S.uid, img, text:'', bg:'', kind:'photo', vis:'public', at:Date.now()}); M.close(); M.grant(15,10,'Recap posted to story'); }catch(e){ M.toast(esc(e.message||'Couldn\'t post')); } };
+  box.querySelector('#rs').onclick = async () => { try{ const img = await M.upload(blob, {private:true}); await M.col('stories').add({uid:S.uid, img, text:'', bg:'', kind:'photo', vis:'public', at:Date.now()}); M.close(); M.grant(15,10,'Recap posted to story'); }catch(e){ M.toast(esc(e.message||'Couldn\'t post')); } };
 };
 document.addEventListener('click', e => { if(e.target.closest('#recapShare')) M.shareRecap(); if(e.target.closest('[data-ba]')) M.openBeforeAfter(); });
 }

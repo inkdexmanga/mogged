@@ -178,12 +178,12 @@ M.uploadShort = () => {
   const take = async f => {
     if(!f) return; const um=box.querySelector('#um');
     if(!/^video\//.test(f.type)){ um.textContent='That isn\'t a video file.'; return; }
-    if(f.size>32*1024*1024){ um.textContent='That video is over 32 MB. Trim it or export at a lower resolution.'; return; }
+    if(f.size>150*1024*1024){ um.textContent='That video is too big. Trim it first.'; return; }
     file=f; const url=URL.createObjectURL(f);
     box.querySelector('#vp').innerHTML=`<video src="${url}" controls playsinline muted style="width:100%;height:100%;object-fit:contain"></video>`;
     um.textContent='Making thumbnails…';
     try{ thumbs=[]; for(const t of [.1,.4,.7]) thumbs.push(await frameAt(url,t)); meta={dur:thumbs[0].dur,w:thumbs[0].w,h:thumbs[0].h};
-      if(meta.dur>180){ um.textContent='Keep shorts under 3 minutes.'; file=null; return; }
+      if(meta.dur>61){ um.textContent='Keep shorts to 60 seconds or less. Trim it and try again.'; file=null; return; }
       paintThumbs(); um.textContent=''; box.querySelector('#post').disabled=false;
     }catch(e){ um.textContent=e.message; file=null; }
   };
@@ -198,9 +198,17 @@ M.uploadShort = () => {
     const mod = await M.moderate(`${overlay}\n${caption}\n${tags.join(' ')}`, 'video description');
     if(!mod.ok){ um.className='small red'; um.textContent=mod.why||'This description isn\'t allowed.'; btn.disabled=false; return; }
     try{
+      um.textContent='Checking video…';
+      for(const t of thumbs){ const r = await M.nsfwCheck(t.blob); if(!r.ok){ um.className='small red'; um.textContent=r.why; btn.disabled=false; return; } }
+      let up = file;
+      if(file.size > 8*1024*1024 || Math.max(meta.w||0, meta.h||0) > 1280){
+        const small = await M.compressVideo(file, {onProgress:p=>{ um.textContent=`Making it smaller… ${Math.round(p*100)}%`; }}).catch(()=>null);
+        if(small && small.size < file.size) up = small;
+      }
+      if(up.size > 30*1024*1024){ um.className='small red'; um.textContent='That video is still over 30 MB. Trim it or record at a lower quality.'; btn.disabled=false; return; }
       um.textContent='Uploading video…';
-      const asset = await M.upload(file); um.textContent='Uploading thumbnail…';
-      const thumb = await M.upload(thumbs[pick].blob);
+      const asset = await M.upload(up); um.textContent='Uploading thumbnail…';
+      const thumb = await M.upload(thumbs[pick].blob, {private:true});
       await M.write(()=>M.col('videos').add({uid:S.uid, asset, thumb, caption:caption.slice(0,300), overlay:overlay.slice(0,60), tags, cat:box.querySelector('#ct').value, vis:box.querySelector('#vs').value, dur:meta.dur, at:Date.now()}),'post');
       M.saveMe({counts:{...(S.me.counts||{}), videos:(S.me.counts?.videos||0)+1}});
       M.close();

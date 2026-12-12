@@ -60,7 +60,7 @@ M.migrateDevice = async () => {
   for(const [k,v] of Object.entries(docs)){
     if(!k.startsWith(prefix)) continue; const id = k.slice(prefix.length); if(id.includes('/')) continue;
     const d = {...v};
-    if(d.photo){ if(!blobMap[d.photo]){ const b = await M.localAssets.get(d.photo); blobMap[d.photo] = b? await M.upload(b).catch(()=>'') : ''; } d.photo = blobMap[d.photo]; if(!d.photo) continue; }
+    if(d.photo){ if(!blobMap[d.photo]){ const b = await M.localAssets.get(d.photo); blobMap[d.photo] = b? await M.upload(b, {private:true}).catch(()=>'') : ''; } d.photo = blobMap[d.photo]; if(!d.photo) continue; }
     if(id==='ledger') continue;
     const exists = S.priv.find(x=>x.id===id);
     if(exists && ['habits','plan','workouts','wplan'].includes(id)){ if(id==='workouts') d.log=[...(exists.log||[]), ...(d.log||[])].slice(-400); else if(id==='habits'){ d.log={...(exists.log||{}), ...(d.log||{})}; d.custom=[...(exists.custom||[]), ...(d.custom||[])]; } else continue; }

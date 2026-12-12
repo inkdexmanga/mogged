@@ -72,7 +72,7 @@ async function run(){
     if(!r.eligible){ A.err = 'This photo can\'t be scored: '+(r.reason||'it doesn\'t meet the photo rules')+(r.quality?.tip?' Tip: '+r.quality.tip:''); return; }
     const sc = scoreMap(r); const overall = M.overall(sc);
     let photo = '';
-    if(A.keep){ try{ photo = await M.upload(A.blob); }catch(e){ M.toast(esc(e.message)); } }
+    if(A.keep){ try{ photo = await M.upload(A.blob, {private:true}); }catch(e){ M.toast(esc(e.message)); } }
     const rec = {kind:'analysis', at:Date.now(), photo, overall, scores:sc, categories:r.categories, quality:r.quality, summary:r.summary, strongest:r.strongest, focus:r.focus};
     const id = 'a-'+M.rid();
     await M.write(()=>M.myCol().doc(id).set(rec),'save your analysis');
@@ -203,7 +203,7 @@ async function addProgress(){
     const runAI = box.querySelector('#pa')?.checked; const note = box.querySelector('#pn').value.slice(0,140);
     try{
       if(runAI){ M.close(); A.blob=blob; A.url=URL.createObjectURL(blob); A.keep=true; M.go('analysis'); setTimeout(run,100); return; }
-      const photo = await M.upload(blob);
+      const photo = await M.upload(blob, {private:true});
       await M.write(()=>M.myCol().doc('p-'+M.rid()).set({kind:'progress', at:Date.now(), photo, note, tags:[...tags]}),'save');
       M.close(); M.completeChallenge('progress');
       if(M.capOk('progress',1)) M.grant(30,15,'Progress logged');

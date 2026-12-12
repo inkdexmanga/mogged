@@ -382,3 +382,19 @@ input[type=range]{accent-color:#FF3030}
 .hlit.on{border-color:#FF3030}.hlit.on i{background:#FF3030;color:#fff;border-color:#FF3030}
 .hlit.cov{border-color:#fff}.hlit em{position:absolute;left:0;right:0;bottom:0;background:#000b;color:#fff;font-size:10px;font-style:normal;padding:2px}
 .hlx{position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#000c;color:#fff;font-size:11px;display:grid;place-items:center}
+
+/* clearer "you are here" bar */
+.subnav{align-items:center}.subnav a{gap:6px}.subnav a svg{width:17px;height:17px}
+.sngrp{display:flex;align-items:center;gap:6px;padding:0 12px 0 8px;margin-right:2px;border-right:1px solid var(--line);color:#fff;font-weight:800;font-size:14px;white-space:nowrap}.sngrp svg{width:18px;height:18px;color:var(--red)}
+.snback{color:#ddd!important}
+@media (max-width:760px){.sngrp{display:none}.subnav{position:sticky;top:0;z-index:5;background:rgba(10,10,10,.92);backdrop-filter:blur(10px)}.subnav a{flex:1;justify-content:center;padding:8px 10px}}
+/* home: big simple actions */
+.qa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
+.qa a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:18px 6px;border-radius:18px;background:var(--s1);border:1px solid var(--line);color:#fff;text-decoration:none;font-weight:800;font-size:14px;text-align:center;min-height:104px}
+.qa a span.e{font-size:30px;line-height:1}.qa a:hover{border-color:var(--red)}.qa a.p{background:linear-gradient(160deg,#ff3030,#a50d0d);border-color:#ff3030}
+@media (max-width:420px){.qa{gap:8px}.qa a{font-size:12.5px;min-height:92px;padding:14px 4px}.qa a span.e{font-size:26px}}
+.homehero{display:flex;align-items:center;gap:14px}.homehero .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+/* more page */
+.mtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px}
+.mtiles a{display:flex;gap:14px;align-items:center;padding:18px;border-radius:16px;background:var(--s1);border:1px solid var(--line);color:#fff;text-decoration:none}
+.mtiles a:hover{border-color:var(--red)}.mtiles .e{font-size:28px}.mtiles b{display:block}.mtiles small{color:var(--mut)}

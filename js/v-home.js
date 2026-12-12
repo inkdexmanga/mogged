@@ -111,30 +111,30 @@ M.views.home = v => {
   const vids = S.data.videos.filter(x=>!M.hidden('v',x.id)&&!M.blocked(x.uid)&&x.vis!=='followers'&&(x.uid===S.uid||M.visible(x.uid,'videos'))&&(x.uid===S.uid||M.isFollowing(x.uid)||M.inAudience(x))).map(x=>({x,r:M.reach(x)})).sort((a,b)=>(b.r.tier==='featured')-(a.r.tier==='featured') || b.r.eng-a.r.eng || b.x.at-a.x.at).slice(0,6).map(o=>o.x);
   const bg = me.equip?.bg || 'bg-dark';
   v.innerHTML = `${M.storyBar()}${M.onlineBar?M.onlineBar():''}
-  <section class="card glow ${esc(bg)}" style="padding:clamp(20px,4vw,36px);position:relative;overflow:hidden">
-    <div class="row between" style="align-items:flex-start">
-      <div class="row" style="gap:18px;flex-wrap:nowrap">${M.av(S.uid,84)}
-        <div><div class="small muted">Welcome back</div><h1 style="margin:0">${M.nm(S.uid)}</h1><div class="row" style="margin-top:6px">${M.title(S.uid)} ${M.badges(S.uid)}</div></div></div>
-      <div class="col seasonbox" style="align-items:flex-end;gap:4px"><span class="pill red">${esc(M.seasonName(M.seasonId()))} season</span><span class="small muted">Ends in ${daysLeft} day${daysLeft===1?'':'s'}</span></div>
-    </div>
-    <div class="grid g4" style="margin-top:24px">
-      <div class="stat"><b>${lv.level}</b><span>Level · ${lv.into}/${lv.need} XP</span><div class="bar" style="margin-top:8px"><i style="width:${lv.pct}%"></i></div></div>
-      <div class="stat"><b>${esc(rk.n)}</b><span>${M.int(me.mmr||1000)} rating${rk.next?` · ${rk.next.min-(me.mmr||1000)} to ${esc(rk.next.n)}`:''}</span><div class="bar silver" style="margin-top:8px"><i style="width:${rk.pct}%"></i></div></div>
-      <div class="stat"><b>${me.wins||0}<span style="font-size:18px;color:var(--mut)"> / ${me.losses||0}</span></b><span>Wins / losses · streak ${me.streak||0}</span></div>
-      <div class="stat"><b class="coin" style="font-size:30px">${M.int(me.coins)}</b><span>Mog coins</span></div>
-    </div>
+  <section class="card glow ${esc(bg)}" style="padding:clamp(16px,3vw,26px)">
+    <div class="homehero">${M.av(S.uid,64)}
+      <div style="flex:1;min-width:0"><div class="small muted">Welcome back</div><div style="font-size:22px;line-height:1.1">${M.nm(S.uid)}</div>
+        <div class="chips"><span class="pill">Lv ${lv.level}</span><span class="pill">${esc(rk.n)}</span>${me.loginStreak?`<span class="pill">🔥 ${me.loginStreak}-day streak</span>`:''}<span class="pill coin">${M.int(me.coins)}</span></div></div></div>
+    <div class="bar" style="margin-top:14px"><i style="width:${lv.pct}%"></i></div><div class="small muted" style="margin-top:4px">${lv.into}/${lv.need} XP to level ${lv.level+1}</div>
   </section>
 
-  ${(S.me.startDone || M.checkins?.().length) ? M.ciBanner() : ''}
-  ${M.startCard()}
-  ${M.recapCard()}
-  ${M.pushCard?M.pushCard():''}
-  ${M.installCard?M.installCard():''}
-  ${M.spotlight?M.spotlight():''}
-  ${M.challengeCard?M.challengeCard():''}
-  ${M.inviteCard?M.inviteCard():''}
+  <div class="qa">
+    ${me.adult?`<a href="#analysis" class="p"><span class="e">📸</span>Scan my face</a>`:`<a href="#workouts" class="p"><span class="e">📋</span>My plan</a>`}
+    <a href="#glowup"><span class="e">📈</span>Check-in</a>
+    ${me.adult?`<a href="#battles"><span class="e">⚔️</span>Battle</a>`:`<a href="#shorts"><span class="e">🎬</span>Watch</a>`}
+    <a href="#create"><span class="e">➕</span>Post</a>
+  </div>
 
-  <div class="grid g2" style="margin-top:8px">
+  ${(()=>{ // only ONE nudge at a time, most important first
+    const due = M.ciDue?.()?.due;
+    const list = [due && (S.me.startDone || M.checkins?.().length) ? M.ciBanner() : '', M.startCard(), M.recapCard(), M.pushCard?M.pushCard():'', M.installCard?M.installCard():'', M.challengeCard?M.challengeCard():'', M.inviteCard?M.inviteCard():''].filter(h=>h && h.trim());
+    if(!list.length) return '';
+    const first = list[0].includes('Getting started') || due ? 0 : (new Date().getDate()) % list.length;
+    return list[first];
+  })()}
+  ${M.spotlight?M.spotlight():''}
+
+  <div style="margin-top:8px">
     <section>
       <div class="sec"><h2>Daily challenges</h2><span class="pill">${M.ic('fire')} ${me.dailyStreak||0}-day streak</span></div>
       <div class="list">${set.map(c=>{ const done=d.done.includes(c.id); return `<div class="li" style="${done?'opacity:.6':''}">
@@ -142,17 +142,6 @@ M.views.home = v => {
         <div style="flex:1"><b>${esc(c.l)}</b><div class="small muted">+${c.xp} XP · <span class="coin">${c.c}</span>${c.auto&&!done?' · completes when you do it':''}</div></div>
         ${c.auto&&!done?`<a class="btn sm" href="#${({progress:'glowup',tip:'community',review:'shop',battle:'battles'})[c.id]}">Go</a>`:''}</div>`; }).join('')}</div>
       <p class="small muted" style="margin-top:8px">Finish all four for a bonus. Challenges reset at midnight your time.</p>
-    </section>
-    <section>
-      <div class="sec"><h2>Your glow-up</h2><a href="#glowup" class="small red">Open tracker</a></div>
-      ${(()=>{ const b=S.priv.find(x=>x.id==='blueprint'); if(!b) return ''; const tip=b.areas[(new Date().getDate())%b.areas.length]; const pid=b.programs?.[0]; const pr=pid&&M.prog?M.prog(pid):null;
-        return `<div class="card glow" style="margin-bottom:12px"><div class="small muted">Today's focus · ${esc(b.headline)}</div><h3 style="margin:6px 0">${esc(tip.area)}</h3><p class="small" style="margin:0 0 10px">${esc(tip.tips[0]||tip.now)}</p>${pr?`<button class="btn p sm" data-prog="${esc(pid)}">Start ${esc(pr.name)}</button>`:''}</div>`; })()}
-      ${lastA? `<div class="card"><div class="row between"><div><div class="small muted">Latest presentation score</div><div style="font-family:var(--fd);font-size:56px;line-height:1">${M.fmt(lastA.overall)}</div></div>
-        ${firstA && firstA.id!==lastA.id? `<div class="col" style="align-items:flex-end"><span class="pill ${lastA.overall>=firstA.overall?'ok':'warn'}">${lastA.overall>=firstA.overall?'+':''}${M.fmt(lastA.overall-firstA.overall)} since ${new Date(firstA.at).toLocaleDateString()}</span></div>`:''}</div>
-        <div class="row" style="margin-top:10px">${(lastA.strongest||[]).map(k=>`<span class="pill red">${esc(M.catName(k))}</span>`).join('')}</div></div>`
-       : `<div class="empty"><b>No analysis yet</b>${me.adult?'Run your first AI analysis to see your strengths and get a plan.':'Track routines and habits in the Glow-Up tracker.'}<div style="margin-top:12px"><a class="btn p" href="#${me.adult?'analysis':'glowup'}">${me.adult?'Start analysis':'Open tracker'}</a></div></div>`}
-      <div class="sec"><h2>Recent battles</h2><a href="#battles" class="small red">All battles</a></div>
-      ${myB.length? `<div class="list">${myB.map(M.battleRow).join('')}</div>` : `<div class="empty"><b>No battles yet</b>${me.adult?'Opt in and play your first ranked battle.':'Mog Battles are for adults.'}</div>`}
     </section>
   </div>
 

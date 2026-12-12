@@ -292,10 +292,10 @@ document.addEventListener('click', e => { const a=e.target.closest('[data-user]'
 /* five sections; each groups a few pages shown as a tab strip at the top */
 M.GROUPS = [
   {id:'home', n:'Home', ic:'home', r:[['home','Home']]},
-  {id:'glow', n:'Glow-Up', ic:'glowup', r:[['glowup','Progress'],['analysis','AI scan'],['workouts','Workouts']]},
-  {id:'battle', n:'Battles', ic:'battles', r:[['battles','Battles'],['arena','Watch & vote'],['leaderboards','Rankings']]},
-  {id:'social', n:'Social', ic:'shorts', r:[['shorts','Shorts'],['crews','Crews'],['community','Community'],['shop','Shop'],['creator','Creator']]},
-  {id:'me', n:'Me', ic:'profile', r:[['profile','Profile'],['customize','Customize'],['trading','Trading'],['settings','Settings'],['stats','Stats']]}];
+  {id:'glow', n:'Glow-Up', ic:'glowup', r:[['glowup','Tracker','glowup'],['analysis','Face scan','analysis'],['workouts','Workouts','workouts']]},
+  {id:'battle', n:'Battles', ic:'battles', r:[['battles','Play','battles'],['arena','Vote','eye'],['leaderboards','Rankings','leaderboards']]},
+  {id:'social', n:'Social', ic:'shorts', r:[['shorts','Shorts','shorts'],['community','Community','chat'],['crews','Crews','profile'],['shop','Shop','shop']]},
+  {id:'me', n:'Me', ic:'profile', r:[['profile','Profile','profile'],['settings','Settings','settings'],['more','More','plus'],['customize','Customize',0,1],['trading','Trading',0,1],['creator','Creator',0,1],['stats','Stats',0,1]]}];
 M.groupOf = r => M.GROUPS.find(g=>g.r.some(x=>x[0]===r));
 M.NAV = M.GROUPS.flatMap(g=>g.r);
 /* pages that need an account (others must see it) */
@@ -315,7 +315,11 @@ M.render = () => {
   if(S.owner && !S.local && !S.devChecked && M.grantDev){ S.devChecked=true; setTimeout(M.grantDev,800); }
   if(!S.local && !S.me.dmKey && !S.dmInit && M.dmReady){ S.dmInit=true; setTimeout(()=>M.dmReady().catch(e=>{ console.warn(e); S.dmInit=false; }),1200); }
   try { M.views[S.route](v, S.param); } catch(e){ console.error(e); v.innerHTML = `<div class="empty"><b>Something broke on this page</b>${esc(e.message)}</div>`; }
-  if(grp && grp.r.length>1 && S.me?.username) v.insertAdjacentHTML('afterbegin', `<nav class="subnav" aria-label="${esc(grp.n)}">${grp.r.filter(([r])=>r!=='stats'||(M.isOwner&&M.isOwner())).map(([r,l])=>`<a href="#${r}" class="${r===S.route?'on':''}">${l}</a>`).join('')}</nav>`);
+  if(grp && grp.r.length>1 && S.me?.username){
+    const hid = grp.r.find(x=>x[0]===S.route)?.[3];
+    const tabs = grp.r.filter(x=>!x[3] || x[0]===S.route).map(([r,l,ic,h])=>`<a href="#${r}" class="${r===S.route?'on':''}">${ic?M.ic(ic):''}<span>${l}</span></a>`).join('');
+    v.insertAdjacentHTML('afterbegin', `<nav class="subnav" aria-label="${esc(grp.n)}"><span class="sngrp">${M.ic(grp.ic)}${esc(grp.n)}</span>${hid?`<a href="#more" class="snback">‹ More</a>`:''}${hid?`<a class="on" href="#${S.route}"><span>${esc(grp.r.find(x=>x[0]===S.route)[1])}</span></a>`:tabs}</nav>`);
+  }
   v.firstElementChild?.classList.add('fade');
   S.lastRoute = S.route;
 };

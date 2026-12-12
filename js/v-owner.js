@@ -48,6 +48,16 @@ M.firstRunBanner = key => {
   return `<div class="frun"><div class="frdots">${st.map((x,j)=>`<i class="${j<i?'d':j===i?'on':''}"></i>`).join('')}<i></i></div><div style="flex:1"><b>Step ${i+1} of ${st.length+1}:</b> ${txt}</div><button class="btn sm ghost" data-frend="home">Skip for now</button></div>`;
 };
 
+/* ---------- More: the less-used pages, as big simple tiles ---------- */
+M.views.more = v => {
+  S.live = [];
+  const T = [['customize','🎨','Customize','Frames, name styles, titles and badges'],['trading','🔁','Trading','Swap cosmetics with other players'],['creator','⭐','Creator program','Grow on Shorts and unlock creator perks'],
+    ['shop','🛍️','Shop & reviews','Products people actually rate'],['crews','👥','Crews','Team up with friends'],['#invite','📨','Invite friends','Get bonus coins for every friend who joins'],
+    ['#feedback','💬','Send feedback','Report a bug or suggest an idea'],...(M.isOwner&&M.isOwner()?[['stats','📊','Owner stats','Players, sign-ups and feedback']]:[])];
+  v.innerHTML = M.head('More', 'Everything else in MOGGED, in one place.') + `<div class="mtiles">${T.map(([r,e,t,d])=>`<a href="${r.startsWith('#')?'#more':'#'+r}" ${r==='#feedback'?'data-feedback':r==='#invite'?'data-invite':''}><span class="e">${e}</span><span><b>${t}</b><small>${d}</small></span></a>`).join('')}</div>`;
+  v.querySelectorAll('[data-feedback],[data-invite]').forEach(a => a.addEventListener('click', e => e.preventDefault()));
+};
+
 /* ---------- feedback button ---------- */
 M.openFeedback = () => {
   if(S.local) return M.toast('Sign in to send feedback.');

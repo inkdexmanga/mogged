@@ -217,6 +217,27 @@ M.localAnalyze = async (blob) => {
   return {...base, eligible:true, reason:'', quality, categories:cats, summary, strongest, focus, metrics:{tilt:r1(m.tilt), fwhr:Math.round(m.fwhr*100)/100, thirds:Math.round(m.thirds*100)/100, sym:Math.round(m.sym*1000)/1000}, shape:m.shape};
 };
 
+/* live camera guide: quick check on one video frame. Returns {ok, msg} */
+M.liveCheck = async (video) => {
+  const lmk = await M.loadFaceModel();
+  const W = video.videoWidth, H = video.videoHeight; if(!W) return {ok:false, msg:'Starting camera…'};
+  const k = Math.min(1, 480/Math.max(W,H)), c = document.createElement('canvas'); c.width = Math.round(W*k); c.height = Math.round(H*k);
+  c.getContext('2d', {willReadFrequently:true}).drawImage(video, 0, 0, c.width, c.height);
+  const res = lmk.detect(c), faces = res.faceLandmarks||[];
+  if(!faces.length) return {ok:false, msg:'No face found. Look at the camera.'};
+  if(faces.length > 1) return {ok:false, msg:'Only you in the frame.'};
+  const m = measure(faces[0], c.width, c.height), px = pixels(c, m);
+  if(px.faceFrac < .06) return {ok:false, msg:'Move closer.'};
+  if(px.faceFrac > .55) return {ok:false, msg:'Move back a little.'};
+  if(px.centered > .2) return {ok:false, msg:'Center your face in the oval.'};
+  if(Math.abs(m.yaw) > .12) return {ok:false, msg:'Face the camera straight on.'};
+  if(Math.abs(m.roll) > 7) return {ok:false, msg:'Keep your head level.'};
+  if(px.mean < 75) return {ok:false, msg:'Too dark. Face a window or a light.'};
+  if(px.mean > 215) return {ok:false, msg:'Too bright. Step out of direct light.'};
+  if(px.sideBalance > .12) return {ok:false, msg:'Light is uneven. Turn toward the light.'};
+  return {ok:true, msg:'Perfect. Hold still.'};
+};
+
 M.localJudge = async (blobA, blobB) => {
   const [a, b] = [await M.localAnalyze(blobA), await M.localAnalyze(blobB)];
   let notes = 'Both photos were measured the same way on the device.';

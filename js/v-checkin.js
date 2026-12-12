@@ -52,7 +52,7 @@ M.startCheckin = () => {
      <div class="row" style="justify-content:space-between;margin-top:14px">${i?'<button class="btn" id="bk">Back</button>':'<span></span>'}
        <div class="row">${!a.req&&!have?'<button class="btn ghost" id="sk">Skip</button>':''}<button class="btn p" id="nx" ${a.req&&!have?'disabled':''}>${i===M.ANGLES.length-1?'Review':'Next'}</button></div></div>`;
     box.querySelector('#cx').onclick = M.close;
-    box.querySelector('#shot').onclick = async () => { const f = await M.pickFile('image/*', true); if(!f) return; try{ shots[a.k] = await M.downscale(f, 1100); draw(); }catch(e){ M.toast(esc(e.message)); } };
+    box.querySelector('#shot').onclick = async () => { const f = await M.pickFile('image/*', true, {guide: a.k==='front', title: a.n}); if(!f) return; try{ shots[a.k] = await M.downscale(f, 1100); draw(); }catch(e){ M.toast(esc(e.message)); } };
     box.querySelector('#bk')&&(box.querySelector('#bk').onclick=()=>{ i--; draw(); });
     box.querySelector('#sk')&&(box.querySelector('#sk').onclick=()=>{ i++; i<M.ANGLES.length? draw() : review(); });
     box.querySelector('#nx').onclick = () => { i++; i<M.ANGLES.length? draw() : review(); };

@@ -33,12 +33,12 @@ M.views.analysis = v => {
   <div class="grid g2">
     <div class="card glow">
       <div id="drop" style="border:2px dashed #333;border-radius:14px;aspect-ratio:4/5;max-height:520px;display:grid;place-items:center;overflow:hidden;cursor:pointer;background:#050505;position:relative">
-        ${A.url?`<img src="${A.url}" alt="Your photo" style="width:100%;height:100%;object-fit:cover">`:`<div style="text-align:center;padding:20px"><div class="red" style="width:48px;margin:auto">${M.ic('upload')}</div><b>Drop a selfie or tap to choose</b><div class="small muted">JPEG or PNG. Taking a photo works on phones.</div></div>`}
+        ${A.url?`<img src="${A.url}" alt="Your photo" style="width:100%;height:100%;object-fit:cover">`:`<div style="text-align:center;padding:20px"><div class="red" style="width:48px;margin:auto">${M.ic('upload')}</div><b>Tap to scan your face with the camera</b><div class="small muted">JPEG or PNG. Taking a photo works on phones.</div></div>`}
         ${A.busy?`<div style="position:absolute;inset:0;background:#000b;display:grid;place-items:center;text-align:center"><div><div class="spin"></div><b id="aStep">Analyzing your photo…</b><div class="small muted">${S.sample?'This takes 15–40 seconds':'First scan loads the face model (a few seconds)'}</div></div></div>`:''}
       </div>
       <label class="row small" style="margin:14px 0"><input type="checkbox" id="keep" ${A.keep?'checked':''}> Save this photo privately to my glow-up timeline</label>
       ${A.err?`<div class="note" style="margin-bottom:12px">${esc(A.err)}</div>`:''}
-      <div class="row"><button class="btn" id="pick" ${A.busy?'disabled':''}>${A.url?'Change photo':'Choose photo'}</button><button class="btn p" id="go" ${!A.blob||A.busy||todayN>=LIMIT?'disabled':''}>Analyze</button></div>
+      <div class="row"><button class="btn" id="snapcam" ${A.busy?'disabled':''}>${M.ic('eye')} Use camera</button><button class="btn" id="pick" ${A.busy?'disabled':''}>${A.url?'Change photo':'Choose photo'}</button><button class="btn p" id="go" ${!A.blob||A.busy||todayN>=LIMIT?'disabled':''}>Analyze</button></div>
       <p class="small muted" style="margin-top:10px">${todayN}/${LIMIT} analyses today. A daily cap keeps this about progress, not constant checking.</p>
     </div>
     <div class="col">${tipsCard}
@@ -51,7 +51,8 @@ M.views.analysis = v => {
    : `<div class="empty"><b>No analyses yet</b>Your results show up here. Only you can see them.</div>`}`;
   const drop = v.querySelector('#drop');
   const take = async f => { if(!f) return; A.err=''; try{ A.blob = await M.downscale(f,1024); A.file=f; if(A.url) URL.revokeObjectURL(A.url); A.url = URL.createObjectURL(A.blob); M.render(); }catch(e){ A.err=e.message; M.render(); } };
-  drop.onclick = async () => { if(!A.busy) take(await M.pickFile('image/*', true)); };
+  drop.onclick = async () => { if(!A.busy) take(await M.pickFile('image/*', true, {guide:true, title:'Face scan'})); };
+  v.querySelector('#snapcam') && (v.querySelector('#snapcam').onclick = async () => take(await M.pickFile('image/*', true, {guide:true, title:'Face scan'})));
   v.querySelector('#pick').onclick = async () => take(await M.pickFile('image/*'));
   drop.ondragover = e => { e.preventDefault(); drop.style.borderColor='#FF3030'; };
   drop.ondragleave = () => drop.style.borderColor='#333';
@@ -193,7 +194,7 @@ async function addProgress(){
     ${S.me.adult?'<label class="row small"><input type="checkbox" id="pa"> Also run an AI analysis on it</label>':''}
     <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-close>Cancel</button><button class="btn p" id="ps" disabled>Save</button></div>`);
   let blob = null; const tags = new Set();
-  box.querySelector('#pv').onclick = async () => { const f=await M.pickFile('image/*',true); if(!f) return; try{ blob=await M.downscale(f,1024); box.querySelector('#pv').innerHTML=`<img src="${URL.createObjectURL(blob)}" style="width:100%;height:100%;object-fit:cover">`; box.querySelector('#ps').disabled=false; }catch(e){ M.toast(esc(e.message)); } };
+  box.querySelector('#pv').onclick = async () => { const f=await M.pickFile('image/*',true,{guide:true, title:'Progress photo'}); if(!f) return; try{ blob=await M.downscale(f,1024); box.querySelector('#pv').innerHTML=`<img src="${URL.createObjectURL(blob)}" style="width:100%;height:100%;object-fit:cover">`; box.querySelector('#ps').disabled=false; }catch(e){ M.toast(esc(e.message)); } };
   box.querySelectorAll('[data-tag]').forEach(b=>b.onclick=()=>{ const t=b.dataset.tag; tags.has(t)?tags.delete(t):tags.add(t); b.classList.toggle('on'); });
   box.querySelector('#ps').onclick = async () => {
     const btn = box.querySelector('#ps'); btn.disabled=true; btn.textContent='Saving…';

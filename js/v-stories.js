@@ -44,7 +44,7 @@ M.newStory = () => {
     box.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{ mode=b.dataset.m; draw(); });
     box.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{ bg=b.dataset.bg; box._t=box.querySelector('#tt').value; draw(); });
     const tt = box.querySelector('#tt'); if(tt) tt.oninput = () => { box._t = tt.value; box.querySelector('#tp').textContent = tt.value || 'Your text'; };
-    if(mode==='photo') box.querySelector('#pv').onclick = async () => { const f = await M.pickFile('image/*', true); if(!f) return; try{ blob = await M.downscale(f, 1280); draw(); }catch(e){ M.toast(esc(e.message)); } };
+    if(mode==='photo') box.querySelector('#pv').onclick = async () => { const f = await M.pickFile('image/*', true, {title:'Story photo'}); if(!f) return; try{ blob = await M.downscale(f, 1280); draw(); }catch(e){ M.toast(esc(e.message)); } };
     box.querySelector('#ts').onclick = async () => {
       const m = box.querySelector('#tm'), btn = box.querySelector('#ts');
       const text = mode==='text' ? (box.querySelector('#tt').value||'').trim() : (box.querySelector('#tc').value||'').trim();

@@ -96,7 +96,7 @@ function submitPhoto(title){
       <p class="small" id="bmsg"></p>
       <div class="row" style="justify-content:flex-end"><button class="btn" id="bx">Cancel</button><button class="btn p" id="bgo" disabled>Check and enter</button></div>`);
     let blob=null;
-    box.querySelector('#bp').onclick = async () => { const f=await M.pickFile('image/*',true); if(!f) return; try{ blob=await M.downscale(f,1024); box.querySelector('#bp').innerHTML=`<img src="${URL.createObjectURL(blob)}" style="width:100%;height:100%;object-fit:cover">`; box.querySelector('#bgo').disabled=false; }catch(e){ box.querySelector('#bmsg').textContent=e.message; } };
+    box.querySelector('#bp').onclick = async () => { const f=await M.pickFile('image/*',true,{guide:true, title:'Battle photo'}); if(!f) return; try{ blob=await M.downscale(f,1024); box.querySelector('#bp').innerHTML=`<img src="${URL.createObjectURL(blob)}" style="width:100%;height:100%;object-fit:cover">`; box.querySelector('#bgo').disabled=false; }catch(e){ box.querySelector('#bmsg').textContent=e.message; } };
     box.querySelector('#bx').onclick = () => { M.close(); resolve(null); };
     box.querySelector('#bgo').onclick = async () => {
       const go = box.querySelector('#bgo'), msg = box.querySelector('#bmsg'); go.disabled=true; msg.className='small'; msg.textContent='Checking your photo…';

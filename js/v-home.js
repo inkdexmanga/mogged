@@ -33,7 +33,7 @@ M.views.onboard = v => {
    </div>`;
   const $ = s => v.querySelector(s);
   $('#obBack')&&($('#obBack').onclick=()=>{ob.step--;M.render();});
-  $('#obPick')&&($('#obPick').onclick=async()=>{ const f=await M.pickFile('image/*'); if(!f) return; try{ ob.avatarBlob=await M.downscale(f,512); M.render(); }catch(e){ M.toast(esc(e.message)); } });
+  $('#obPick')&&($('#obPick').onclick=async()=>{ const f=await M.pickFile('image/*', true, {title:'Profile photo'}); if(!f) return; try{ ob.avatarBlob=await M.downscale(f,512); M.render(); }catch(e){ M.toast(esc(e.message)); } });
   v.querySelectorAll('[data-age]').forEach(b=>b.onclick=()=>{ob.adult=b.dataset.age==='1';M.render();});
   v.querySelectorAll('[data-goal]').forEach(b=>b.onclick=()=>{ const g=b.dataset.goal; ob.goals=ob.goals.includes(g)?ob.goals.filter(x=>x!==g):[...ob.goals,g]; b.classList.toggle('on'); });
   $('#obNext')&&($('#obNext').onclick=async()=>{

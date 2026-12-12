@@ -82,7 +82,7 @@ function editProfile(){
    <label class="f" style="margin-top:10px">Bio<textarea id="bio" maxlength="160">${esc(S.me.bio||'')}</textarea></label>
    <p class="small red" id="em"></p><div class="row" style="justify-content:flex-end"><button class="btn p" id="sv">Save</button></div>`);
   let blob=null;
-  box.querySelector('#av').onclick = async () => { const f=await M.pickFile('image/*'); if(!f) return; try{ blob=await M.downscale(f,512); box.querySelector('.av').innerHTML=`<img src="${URL.createObjectURL(blob)}">`; }catch(e){ M.toast(esc(e.message)); } };
+  box.querySelector('#av').onclick = async () => { const f=await M.pickFile('image/*', true, {title:'Profile photo'}); if(!f) return; try{ blob=await M.downscale(f,512); box.querySelector('.av').innerHTML=`<img src="${URL.createObjectURL(blob)}">`; }catch(e){ M.toast(esc(e.message)); } };
   box.querySelector('#avx')&&(box.querySelector('#avx').onclick=()=>{ M.unupload(S.me.avatar); M.saveMe({avatar:''}); M.close(); M.render(); });
   box.querySelector('#sv').onclick = async () => {
     const n = box.querySelector('#un').value.trim(), bio = box.querySelector('#bio').value.trim(), m=box.querySelector('#em');

@@ -119,6 +119,8 @@ M.views.customize = v => {
   /* achievement badges unlock for free */
   const achItems = M.ITEMS.filter(i=>i.ach && ach.has(i.ach) && !inv.has(i.id));
   if(achItems.length){ M.saveMe({inventory:[...inv, ...achItems.map(i=>i.id)]}); achItems.forEach(i=>inv.add(i.id)); }
+  /* the developer owns every cosmetic */
+  if(M.isOwner && M.isOwner() && !S.local){ const miss = M.ITEMS.filter(i=>!inv.has(i.id)); if(miss.length){ miss.forEach(i=>inv.add(i.id)); M.saveMe({inventory:[...inv]}); setTimeout(()=>M.toast(`Developer unlock: all ${M.ITEMS.length} cosmetics are yours`,'ok'),300); } }
   const types = [['frame','Frames'],['bg','Backgrounds'],['name','Name effects'],['badge','Badges'],['title','Titles']];
   const items = M.ITEMS.filter(i=>i.type===CU.tab);
   const preview = i => i.type==='frame' ? `<span class="av ${i.id}" style="--sz:76px">${S.me.avatar?`<img src="${M.blob(S.me.avatar)}" alt="">`:esc(S.me.username[0].toUpperCase())}</span>`

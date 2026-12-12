@@ -26,29 +26,46 @@ const Q = [
 const quiz = () => S.priv.find(x=>x.id==='quiz');
 const bp = () => S.priv.find(x=>x.id==='blueprint');
 
+const DRAFT = 'mogged.quizDraft';
+const GOAL_FOCUS = {'Skincare':['Skin'],'Hair improvement':['Hair'],'Fitness':['Body'],'Fashion':['Style'],'Grooming':['Facial hair'],'Facial presentation':['Jawline','Eye area'],'Confidence':['Confidence']};
 M.openQuiz = () => {
-  const a = {...(quiz()?.a||{})}; let i = 0;
+  let draft = null; try{ draft = JSON.parse(localStorage.getItem(DRAFT)||'null'); }catch(e){}
+  if(draft && draft.uid !== S.uid) draft = null;
+  const a = {...(quiz()?.a||{}), ...(draft?.a||{})}; let i = draft ? Math.min(draft.i||0, Q.length-1) : 0;
+  if(!a.focus?.length){ const f = [...new Set((S.me.goals||[]).flatMap(g => GOAL_FOCUS[g]||[]))]; if(f.length) a.focus = f; }
+  const keep = () => { try{ localStorage.setItem(DRAFT, JSON.stringify({uid:S.uid, a, i})); }catch(e){} };
   const box = M.modal('', true);
+  box.classList.add('quizbox');
+  const onKey = e => { if(e.key==='Enter' && !e.target.matches('textarea') && box.isConnected){ e.preventDefault(); box.querySelector('#nx')?.click(); } };
+  document.addEventListener('keydown', onKey);
+  const quit = () => { document.removeEventListener('keydown', onKey); };
   const draw = () => {
-    const q = Q[i]; const val = a[q.k];
+    if(!box.isConnected) return quit();
+    const q = Q[i]; const val = a[q.k]; keep();
+    const left = Math.max(1, Math.round((Q.length - i) * 8 / 60));
     const chip = o => { const on = q.multi ? (val||[]).includes(o) : val===o; return `<button class="chip ${on?'on':''}" data-o="${esc(o)}">${esc(o)}</button>`; };
-    box.innerHTML = `<div class="row between"><span class="pill red">Your blueprint · ${i+1}/${Q.length}</span><button class="btn sm" id="qx">Close</button></div>
+    box.innerHTML = `<div class="row between"><span class="pill red">Your blueprint · ${i+1}/${Q.length}</span><span class="small muted">${i===Q.length-1?'Last one':`About ${left} min left`}</span><button class="btn sm" id="qx">Save &amp; close</button></div>
       <div class="bar" style="margin:12px 0"><i style="width:${i/Q.length*100}%"></i></div>
-      <h2 style="margin:6px 0">${esc(q.t)}</h2>${q.d?`<p class="muted small">${esc(q.d)}</p>`:''}
+      <h2 style="margin:6px 0">${esc(q.t)}</h2>${q.d?`<p class="muted small">${esc(q.d)}</p>`:''}${q.k==='focus'&&(S.me.goals||[]).length&&!quiz()?'<p class="small" style="color:#9fe0a8">Pre-picked from the goals you chose. Tap to change.</p>':''}
       ${q.text ? `<textarea id="qt" maxlength="300" placeholder="e.g. Someone who looks put-together, confident and athletic without trying too hard">${esc(val||'')}</textarea>`
         : q.groups ? q.groups.map(([g,os])=>`<div class="small muted" style="margin:12px 0 6px;font-weight:700">${esc(g)}</div><div class="row">${os.map(chip).join('')}</div>`).join('')
         : `<div class="row">${q.o.map(chip).join('')}</div>`}
       ${q.multi?`<p class="small muted" style="margin-top:8px">${(val||[]).length} selected${q.multi<10?` · up to ${q.multi}`:''}</p>`:''}
-      <div class="row" style="justify-content:space-between;margin-top:16px">${i?'<button class="btn" id="bk">Back</button>':'<span></span>'}<button class="btn p" id="nx">${i===Q.length-1?'Build my blueprint':'Next'}</button></div>`;
-    box.querySelector('#qx').onclick = M.close;
+      <div class="row" style="justify-content:space-between;margin-top:16px">${i?'<button class="btn" id="bk">Back</button>':'<span></span>'}<button class="btn p" id="nx">${i===Q.length-1?'Build my blueprint':(q.text&&!val)||(q.multi&&!(val||[]).length&&q.k!=='vibe'&&q.k!=='focus')?'Skip':'Next'}</button></div>`;
+    box.querySelector('#qx').onclick = () => { save(); keep(); quit(); M.close(); if(!quiz()) M.toast('Saved. Pick up where you left off any time.'); M.render(); };
+    const ta = box.querySelector('#qt'); ta && ta.addEventListener('input', () => { box.querySelector('#nx').textContent = ta.value.trim() ? 'Next' : 'Skip'; });
     box.querySelector('#bk')&&(box.querySelector('#bk').onclick=()=>{ save(); i--; draw(); });
     box.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{ const o=b.dataset.o;
       if(q.multi){ let arr=[...(a[q.k]||[])]; if(arr.includes(o)) arr=arr.filter(x=>x!==o); else { if(o==='None') arr=[]; else arr=arr.filter(x=>x!=='None'); if(arr.length>=q.multi) return M.toast(`Pick up to ${q.multi}`); arr.push(o); } a[q.k]=arr; }
-      else a[q.k]=o;
+      else { a[q.k]=o; draw(); if(i<Q.length-1) setTimeout(()=>{ if(Q[i]===q){ i++; draw(); } }, 260); return; }
       draw(); });
     const save = () => { const t = box.querySelector('#qt'); if(t) a[q.k] = t.value.trim().slice(0,300); };
-    box.querySelector('#nx').onclick = async () => { save(); if(i<Q.length-1){ i++; draw(); return; }
+    box.querySelector('#nx').onclick = async () => { save();
+      if(q.k==='vibe' && !(a.vibe||[]).length) return M.toast('Pick at least one look.');
+      if(q.k==='focus' && !(a.focus||[]).length) return M.toast('Pick at least one thing to work on.');
+      if(i<Q.length-1){ i++; draw(); return; }
       try{ await M.myCol().doc('quiz').set({kind:'quiz', a, at:Date.now()}); }catch(e){ return M.toast('Couldn\'t save your answers'); }
+      try{ localStorage.removeItem(DRAFT); }catch(e){} quit();
       M.close(); M.go('workouts','blueprint'); setTimeout(()=>M.buildBlueprint(a), 200); };
   };
   draw();
@@ -94,10 +111,14 @@ Include an area entry for each focus they picked (max 8), 3-5 hairstyles if hair
 const AREA_IC = {Hair:'customize', Jawline:'profile', 'Eye area':'eye', Skin:'star', Body:'workouts', Style:'shop', Smile:'heart', Posture:'glowup', 'Facial hair':'customize', Confidence:'fire'};
 M.blueprintTab = el => {
   const q = quiz(), b = bp();
-  if(!q){ el.innerHTML = `${M.firstRunBanner?M.firstRunBanner(1):''}<section class="card glow" style="padding:clamp(20px,4vw,36px)"><h2>Build your blueprint</h2><p class="muted">14 quick questions: the look you're going for, your hair texture and styles you like (straight to 4C, waves, locs, braids, fades and more), eye area, skin and body goals. The AI turns it into a personal plan with hairstyle picks, routines and tips.</p><button class="btn p" id="qs">Start the questionnaire</button><p class="small muted" style="margin-top:10px">About 2 minutes. Your answers are private.</p></section>`; el.querySelector('#qs').onclick = M.openQuiz; return; }
-  if(busy){ el.innerHTML = M.loading('Building your blueprint…'); return; }
+  if(!q){ let d = null; try{ d = JSON.parse(localStorage.getItem(DRAFT)||'null'); }catch(e){} if(d && d.uid !== S.uid) d = null;
+    if(S.firstRun && !S.quizAuto && !d){ S.quizAuto = true; setTimeout(M.openQuiz, 350); }
+    el.innerHTML = `${M.firstRunBanner?M.firstRunBanner('quiz'):''}<section class="card glow" style="padding:clamp(20px,4vw,36px)"><h2>Build your blueprint</h2><p class="muted">14 quick questions: the look you're going for, your hair texture and styles you like (straight to 4C, waves, locs, braids, fades and more), eye area, skin and body goals. The AI turns it into a personal plan with hairstyle picks, routines and tips.</p><button class="btn p" id="qs">${d?`Continue (question ${(d.i||0)+1} of ${Q.length})`:'Start the questionnaire'}</button><p class="small muted" style="margin-top:10px">About 2 minutes. Your answers are private.</p></section>`; el.querySelector('#qs').onclick = M.openQuiz; return; }
+  if(busy){ el.innerHTML = `<div class="card glow" style="text-align:center;padding:34px">${M.loading('Building your blueprint…')}<p class="small muted" style="margin-top:8px">Matching hairstyles to your texture, building your routine and picking your programs.</p></div>`; return; }
   const a = q.a||{};
-  el.innerHTML = `${b? `
+  const done = S.firstRun && b ? `<section class="card glow frdone"><div style="font-size:40px">🎉</div><h2 style="margin:4px 0">You're all set, @${esc(S.me.username)}</h2><p class="muted" style="margin:0 0 14px">Your plan is below. Here's what most people do next:</p>
+    <div class="row" style="justify-content:center">${S.me.adult?`<button class="btn p" data-vslink>${M.ic('battles')} Challenge a friend</button>`:`<button class="btn p" data-frend="glowup">${M.ic('glowup')} Take a progress check-in</button>`}<button class="btn" data-frend="profile">${M.ic('profile')} Set up my profile</button><button class="btn ghost" data-frend="home">Explore MOGGED</button></div></section>` : '';
+  el.innerHTML = done + `${b? `
     <section class="card glow bg-dark" style="padding:clamp(18px,3vw,30px)"><div class="small muted">Your blueprint</div><h2 style="margin:4px 0">${esc(b.headline)}</h2><p style="margin:0">${esc(b.vibe)}</p>
       <div class="row" style="margin-top:12px">${(a.vibe||[]).map(v=>`<span class="pill red">${esc(v)}</span>`).join('')}${a.hairTex?`<span class="pill">${esc(a.hairTex)}</span>`:''}</div></section>
     ${b.programs?.length?`<div class="row" style="margin:14px 0"><span class="small muted">Start with:</span>${b.programs.map(id=>{ const p=M.prog(id); return p?`<button class="btn sm p" data-start2="${esc(id)}">${esc(p.name)}</button>`:''; }).join('')}</div>`:''}

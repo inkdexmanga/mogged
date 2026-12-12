@@ -335,3 +335,11 @@ body.camopen{overflow:hidden}
 .spot:hover{border-color:#FF3030}
 .spot .spk{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:800;color:#ffb3b3;text-transform:uppercase;letter-spacing:.06em}.spot .spk svg{width:15px;height:15px}
 .spot img{width:64px;height:84px;object-fit:cover;border-radius:10px}
+/* first-run flow */
+.frun{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:linear-gradient(90deg,rgba(255,48,48,.14),rgba(255,48,48,.04));border:1px solid rgba(255,48,48,.35);border-radius:14px;padding:12px 14px;margin-bottom:14px}
+.frdots{display:flex;gap:5px}.frdots i{width:26px;height:6px;border-radius:3px;background:#333}.frdots i.d{background:#FF3030}.frdots i.on{background:#FF3030;box-shadow:0 0 10px #FF3030;animation:frp 1.4s ease-in-out infinite}
+@keyframes frp{50%{opacity:.55}}
+.frnext{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px;padding:12px 14px;border-radius:12px;background:#111;border:1px solid #2c2c2c}.frnext>div{flex:1;min-width:200px}
+.frdone{text-align:center;margin-bottom:16px;padding:clamp(20px,4vw,34px)}
+.quizbox .chip{transition:transform .12s}.quizbox .chip:active{transform:scale(.94)}
+@media (prefers-reduced-motion:reduce){.frdots i.on{animation:none}}

@@ -36,9 +36,17 @@ M.takeVs = () => { const u = S.vsTarget; if(!u) return; S.vsTarget = null;
 M.firstRun = () => {
   if(M.pendingVs()) return resolveVs();
   S.firstRun = true;
-  if(S.me.adult) M.go('analysis'); else M.go('workouts');
+  if(S.me.adult) M.go('analysis'); else M.go('workouts','blueprint');
 };
-M.firstRunBanner = (step) => S.firstRun ? `<div class="note ok" style="margin-bottom:14px"><b>${step===1?'Step 1 of 2':'Step 2 of 2'}:</b> ${step===1?(S.me.adult?'take your first face scan. It takes about 10 seconds and the photo stays on your device for the scan.':'answer a few questions to get your personal glow-up plan.'):'challenge a friend, or set up your profile so people can find you.'}</div>` : '';
+M.firstRunSteps = () => S.me?.adult ? ['scan','quiz'] : ['quiz'];
+M.endFirstRun = to => { S.firstRun = false; if(to) M.go(to); else M.render(); };
+M.startQuiz = () => { M.go('workouts','blueprint'); setTimeout(M.openQuiz, 250); };
+M.firstRunBanner = key => {
+  if(!S.firstRun) return '';
+  const st = M.firstRunSteps(), i = st.indexOf(key); if(i < 0) return '';
+  const txt = {scan:'take your first face scan. It takes about 10 seconds and your photo is analyzed on your device.', quiz:'tell us the look you\'re going for. Quick taps, about 2 minutes, then you get your personal glow-up plan.'}[key];
+  return `<div class="frun"><div class="frdots">${st.map((x,j)=>`<i class="${j<i?'d':j===i?'on':''}"></i>`).join('')}<i></i></div><div style="flex:1"><b>Step ${i+1} of ${st.length+1}:</b> ${txt}</div><button class="btn sm ghost" data-frend="home">Skip for now</button></div>`;
+};
 
 /* ---------- feedback button ---------- */
 M.openFeedback = () => {
@@ -106,6 +114,7 @@ M.views.stats = v => {
   v.querySelectorAll('[data-dm]').forEach(b => b.onclick = () => M.go('messages', b.dataset.dm));
 };
 
+document.addEventListener('click', e => { const q = e.target.closest('[data-frquiz]'); if(q){ e.preventDefault(); M.startQuiz(); } const f = e.target.closest('[data-frend]'); if(f){ e.preventDefault(); M.endFirstRun(f.dataset.frend); } });
 document.addEventListener('click', e => {
   if(e.target.closest('[data-feedback]')) M.openFeedback();
   if(e.target.closest('[data-vslink]')) M.shareChallenge();

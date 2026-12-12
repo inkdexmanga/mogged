@@ -18,7 +18,7 @@ M.camera = ({guide=false, title='Take a photo'} = {}) => new Promise(resolve => 
   const finish = file => { if(done) return; done = true; stop(); document.removeEventListener('keydown', onKey, true); el.remove(); document.body.classList.remove('camopen'); resolve(file); };
   const onKey = e => { if(e.key === 'Escape'){ e.stopPropagation(); e.preventDefault(); finish(null); } };
   document.addEventListener('keydown', onKey, true);
-  const upload = async () => { stop(); const f = await M.pickFile('image/*'); if(f) finish(f); else if(!done) start(); };
+  const upload = async () => { stop(); const f = await pickFromDisk('image/*,.heic,.heif'); if(f) finish(f); else if(!done) start(); };
 
   async function start(){
     if(!canCam()){ say('This browser can\'t open the camera here. Upload a photo instead.', false); $('#camsnap').disabled = true; return; }

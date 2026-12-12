@@ -62,7 +62,7 @@ function profileView(v, uid){
   v.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{PR.tab=b.dataset.t;M.render();});
   v.querySelectorAll('[data-vid]').forEach(a=>a.onclick=e=>{ e.preventDefault(); M.go('shorts', a.dataset.vid); });
   v.querySelectorAll('[data-pp]').forEach(b=>b.onclick=()=>M.productModal(b.dataset.pp));
-  v.querySelector('#edit')&&(v.querySelector('#edit').onclick=editProfile);
+  v.querySelector('#edit')&&(v.querySelector('#edit').onclick=()=>editProfile());
   v.querySelector('#dmb')&&(v.querySelector('#dmb').onclick=()=>M.message(uid));
   v.querySelector('#trd')&&(v.querySelector('#trd').onclick=()=>M.newTrade(uid));
   function shareP(){ navigator.clipboard?.writeText(`Follow @${p.username} on MOGGED${p.bio?' — '+p.bio:''}`).then(()=>M.toast('Profile copied. Paste it anywhere to share.','ok'),()=>M.toast('Copy failed')); }
@@ -75,14 +75,22 @@ function profileView(v, uid){
 M.views.profile = v => profileView(v, S.uid);
 M.views.user = (v, uid) => profileView(v, uid || S.uid);
 
-function editProfile(){
+function editProfile(keep){
   const box = M.modal(`<div class="row between"><h2>Edit profile</h2><button class="btn sm" data-close>Close</button></div>
    <div class="row" style="gap:16px;margin-bottom:12px">${M.av(S.uid,80)}<button class="btn" id="av">${M.ic('upload')} New picture</button>${S.me.avatar?'<button class="btn ghost" id="avx">Remove</button>':''}</div>
    <label class="f">Username<input type="text" id="un" maxlength="18" value="${esc(S.me.username)}"></label>
    <label class="f" style="margin-top:10px">Bio<textarea id="bio" maxlength="160">${esc(S.me.bio||'')}</textarea></label>
    <p class="small red" id="em"></p><div class="row" style="justify-content:flex-end"><button class="btn p" id="sv">Save</button></div>`);
   let blob=null;
-  box.querySelector('#av').onclick = async () => { const f=await M.pickFile('image/*', true, {title:'Profile photo'}); if(!f) return; try{ blob=await M.downscale(f,512); box.querySelector('.av').innerHTML=`<img src="${URL.createObjectURL(blob)}">`; }catch(e){ M.toast(esc(e.message)); } };
+  if(keep){ box.querySelector('#un').value = keep.un; box.querySelector('#bio').value = keep.bio; }
+  box.querySelector('#av').onclick = async () => {
+    const k = {un: box.querySelector('#un').value, bio: box.querySelector('#bio').value};
+    const b = await M.pickAvatar(); if(!b) return editProfile(k);
+    M.modal(`<div style="text-align:center;padding:30px"><div class="spin"></div><p class="muted">Saving your new picture…</p></div>`);
+    try{ const id = await M.upload(b); const old = S.me.avatar; await M.saveMe({avatar:id}); if(old) M.unupload(old); M.toast('Profile picture updated','ok'); M.render(); }
+    catch(e){ M.toast(esc(e.message||'Couldn\'t save that picture')); }
+    editProfile(k);
+  };
   box.querySelector('#avx')&&(box.querySelector('#avx').onclick=()=>{ M.unupload(S.me.avatar); M.saveMe({avatar:''}); M.close(); M.render(); });
   box.querySelector('#sv').onclick = async () => {
     const n = box.querySelector('#un').value.trim(), bio = box.querySelector('#bio').value.trim(), m=box.querySelector('#em');

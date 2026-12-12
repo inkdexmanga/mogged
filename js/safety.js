@@ -25,17 +25,13 @@ M.nsfwCheck = async blob => {
 /* ---------- smaller uploads ---------- */
 // photos: WebP where the browser can make it (about 30% smaller), JPEG otherwise
 const canvasBlob = (c, type, q) => new Promise(r => c.toBlob(r, type, q));
-M.downscale = (file, max=1024, q=.84) => new Promise((res, rej) => {
-  const url = URL.createObjectURL(file), img = new Image();
-  img.onload = async () => {
-    const s = Math.min(1, max/Math.max(img.width, img.height)), c = document.createElement('canvas');
-    c.width = Math.round(img.width*s); c.height = Math.round(img.height*s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
-    let b = await canvasBlob(c, 'image/webp', q - .04); if(!b || b.type !== 'image/webp') b = await canvasBlob(c, 'image/jpeg', q);
-    b ? res(b) : rej(new Error('Couldn\'t read that image.'));
-  };
-  img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('That file isn\'t an image we can read. Try a JPEG or PNG.')); };
-  img.src = url;
-});
+M.downscale = async (file, max=1024, q=.84) => {
+  const img = await M.loadAnyImage(file); const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  const k = Math.min(1, max/Math.max(iw, ih)), c = document.createElement('canvas');
+  c.width = Math.round(iw*k); c.height = Math.round(ih*k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  let b = await canvasBlob(c, 'image/webp', q - .04); if(!b || b.type !== 'image/webp') b = await canvasBlob(c, 'image/jpeg', q);
+  if(!b) throw new Error('Couldn\'t read that image.'); return b;
+};
 // every public photo goes through the nudity check; private progress photos skip it
 const rawUpload = M.upload;
 M.upload = async (blob, opt={}) => {

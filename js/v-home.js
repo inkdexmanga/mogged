@@ -20,7 +20,7 @@ M.views.onboard = v => {
     <label class="f">Username<input type="text" id="obName" maxlength="18" value="${esc(ob.username)}" autocomplete="off" placeholder="e.g. jawline_jay"></label>
     <p class="small red" id="obErr"></p><div class="row"><button class="btn" id="obBack">Back</button><button class="btn p" id="obNext">Continue</button></div>`;
   if(ob.step===3) body = `<h2>Profile picture</h2><p class="muted">Optional. Anyone on MOGGED can see your profile picture. It isn't used for battles or scored.</p>
-    <div class="row" style="gap:18px;margin:16px 0"><span class="av" style="--sz:96px" id="obAv">${ob.avatarBlob?`<img src="${URL.createObjectURL(ob.avatarBlob)}" alt="">`:esc((ob.username[0]||'?').toUpperCase())}</span><button class="btn" id="obPick">${M.ic('upload')} Choose photo</button></div>
+    <div class="row" style="gap:18px;margin:16px 0"><span class="av" style="--sz:96px" id="obAv">${ob.avatarBlob?`<img src="${URL.createObjectURL(ob.avatarBlob)}" alt="">`:esc((ob.username[0]||'?').toUpperCase())}</span><button class="btn" id="obPick">${M.ic('upload')} ${ob.avatarBlob?'Change photo':'Choose photo'}</button></div>
     <div class="row"><button class="btn" id="obBack">Back</button><button class="btn p" id="obNext">${ob.avatarBlob?'Continue':'Skip for now'}</button></div>`;
   if(ob.step===4) body = `<h2>How old are you?</h2><p class="muted">Face scoring and Mog Battles are for adults only. If you're under 18 you can still use glow-up habits, challenges, Shorts, Shop and Community.</p>
     <div class="grid g2" style="margin:16px 0"><button class="card btn ${ob.adult===true?'p':''}" style="height:auto;padding:20px" data-age="1">I'm 18 or older</button><button class="card btn ${ob.adult===false?'p':''}" style="height:auto;padding:20px" data-age="0">I'm under 18</button></div>
@@ -33,7 +33,7 @@ M.views.onboard = v => {
    </div>`;
   const $ = s => v.querySelector(s);
   $('#obBack')&&($('#obBack').onclick=()=>{ob.step--;M.render();});
-  $('#obPick')&&($('#obPick').onclick=async()=>{ const f=await M.pickFile('image/*', true, {title:'Profile photo'}); if(!f) return; try{ ob.avatarBlob=await M.downscale(f,512); M.render(); }catch(e){ M.toast(esc(e.message)); } });
+  $('#obPick')&&($('#obPick').onclick=async()=>{ const b=await M.pickAvatar(); if(b){ ob.avatarBlob=b; M.render(); } });
   v.querySelectorAll('[data-age]').forEach(b=>b.onclick=()=>{ob.adult=b.dataset.age==='1';M.render();});
   v.querySelectorAll('[data-goal]').forEach(b=>b.onclick=()=>{ const g=b.dataset.goal; ob.goals=ob.goals.includes(g)?ob.goals.filter(x=>x!==g):[...ob.goals,g]; b.classList.toggle('on'); });
   $('#obNext')&&($('#obNext').onclick=async()=>{

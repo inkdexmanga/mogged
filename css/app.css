@@ -345,3 +345,10 @@ body.camopen{overflow:hidden}
 @media (prefers-reduced-motion:reduce){.frdots i.on{animation:none}}
 .lguides{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:center;margin-top:16px}.lguides a{color:#ccc;font-size:13px;text-decoration:underline;text-decoration-color:#555}
 .bootguides{margin-top:40px;font-size:12px;color:#555;max-width:520px;text-align:center}.bootguides a{color:#666;text-decoration:none}
+/* profile picture picker + circle cropper */
+.avpick{display:grid;gap:10px;margin-top:16px}.avpick .btn{width:100%;justify-content:center;min-height:52px}
+.crstage{position:relative;width:100%;max-width:360px;margin:0 auto;touch-action:none;cursor:grab;border-radius:14px;overflow:hidden;background:#000;user-select:none}
+.crstage:active{cursor:grabbing}.crstage canvas{display:block;margin:0 auto}
+.crprev{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:14px}.crp{border-radius:50%;border:2px solid #333;background:#000}
+.crp:nth-of-type(1){width:80px;height:80px}.crp:nth-of-type(2){width:44px;height:44px}.crp:nth-of-type(3){width:26px;height:26px}
+input[type=range]{accent-color:#FF3030}

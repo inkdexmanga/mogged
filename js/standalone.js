@@ -6,6 +6,7 @@ const C = window.MOGGED_CONFIG || {};
 const esc = M.esc;
 const ready = !!(C.supabaseUrl && C.supabaseAnonKey && window.supabase?.createClient);
 const sb = ready ? window.supabase.createClient(C.supabaseUrl, C.supabaseAnonKey, {auth:{persistSession:true, autoRefreshToken:true}}) : null;
+M.GUIDES = [['face-rating','AI face rating'],['face-shape','What\'s my face shape?'],['hairstyles','Hairstyles for your hair type'],['looksmaxxing','Looksmaxxing, the safe way'],['glow-up-plan','Free glow-up plan'],['glow-up-timelapse','Glow-up timelapse maker']];
 M.rpc = async (name, args) => { if(!sb) throw new Error('offline'); const {data, error} = await sb.rpc(name, args||{}); if(error) throw new Error(error.message); return data; };
 M.fn = async (name, body, method='POST') => { if(!sb) throw new Error('offline'); const {data, error} = await sb.functions.invoke(name, method==='GET'?{method:'GET'}:{body}); if(error) throw error; return data; };
 M.sb = sb;
@@ -44,6 +45,7 @@ const authView = (mode='login', note='') => new Promise(res => {
          ['creator','Levels, seasons & drops','XP, coins, limited cosmetics, trading and a creator program.']
        ].map(([i,t,d])=>`<div class="ltile"><span class="red">${M.ic?M.ic(i):''}</span><b>${t}</b><span class="small muted">${d}</span></div>`).join('')}</div>
        <button class="btn p" id="lcta" style="width:100%;margin-top:16px">${mode==='signup'?'Create my free account':'Join MOGGED free'}</button>
+       <div class="lguides"><span class="small muted">Free guides:</span>${M.GUIDES.map(([u,t])=>`<a href="/${u}/">${t}</a>`).join('')}</div>
      </div>`:''}`;
     v.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{ mode=b.dataset.m; note=''; draw(); });
     v.querySelector('#lcta')&&(v.querySelector('#lcta').onclick=()=>{ mode='signup'; note=''; draw(); window.scrollTo({top:0,behavior:'smooth'}); setTimeout(()=>v.querySelector('#ae')?.focus(),300); });

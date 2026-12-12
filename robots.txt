@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /dev.html
+
+Sitemap: https://moggedapp.github.io/sitemap.xml

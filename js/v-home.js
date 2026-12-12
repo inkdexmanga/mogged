@@ -130,6 +130,7 @@ M.views.home = v => {
   ${M.recapCard()}
   ${M.pushCard?M.pushCard():''}
   ${M.installCard?M.installCard():''}
+  ${M.spotlight?M.spotlight():''}
   ${M.challengeCard?M.challengeCard():''}
   ${M.inviteCard?M.inviteCard():''}
 

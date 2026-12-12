@@ -108,7 +108,7 @@ M.checkinTab = el => {
   const opt = sel => cs.map(c=>`<option value="${esc(c.id)}" ${c.id===sel?'selected':''}>${new Date(c.at).toLocaleDateString()}${c.note?' · '+esc(c.note.slice(0,24)):''}</option>`).join('');
   const pic = (c,k) => c?.angles?.[k] ? `<img src="${M.blob(c.angles[k])}" alt="" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px">` : '<div class="empty" style="aspect-ratio:3/4;display:grid;place-items:center">Not taken</div>';
   const days = Math.round((Y.at-X.at)/864e5);
-  el.innerHTML = head + `
+  el.innerHTML = head + `${M.timelapseReady&&M.timelapseReady()?`<section class="card glow" style="margin-bottom:16px;display:flex;gap:14px;align-items:center"><span style="font-size:34px">🎬</span><div style="flex:1"><b>Make your glow-up video</b><div class="small muted">Your front photos, lined up on your eyes, from day 1 to now. Ready to post.</div></div><button class="btn p" data-timelapse>Make video</button></section>`:''}
    <div class="card"><div class="row between"><h3 style="margin:0">Compare an angle</h3><span class="pill">${days} days apart</span></div>
     <div class="tabs" style="margin:12px 0">${M.ANGLES.map(a=>`<button class="chip ${CI.a===a.k?'on':''}" data-ang="${a.k}">${esc(a.n.replace(' (optional)',''))}</button>`).join('')}</div>
     <div class="grid g2"><div><label class="f">Before<select id="cx1">${opt(CI.x)}</select></label><div style="margin-top:8px">${pic(X,CI.a)}</div></div><div><label class="f">After<select id="cx2">${opt(CI.y)}</select></label><div style="margin-top:8px">${pic(Y,CI.a)}</div></div></div>

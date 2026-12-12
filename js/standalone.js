@@ -6,6 +6,7 @@ const C = window.MOGGED_CONFIG || {};
 const esc = M.esc;
 const ready = !!(C.supabaseUrl && C.supabaseAnonKey && window.supabase?.createClient);
 const sb = ready ? window.supabase.createClient(C.supabaseUrl, C.supabaseAnonKey, {auth:{persistSession:true, autoRefreshToken:true}}) : null;
+M.rpc = async (name, args) => { if(!sb) throw new Error('offline'); const {data, error} = await sb.rpc(name, args||{}); if(error) throw new Error(error.message); return data; };
 M.fn = async (name, body, method='POST') => { if(!sb) throw new Error('offline'); const {data, error} = await sb.functions.invoke(name, method==='GET'?{method:'GET'}:{body}); if(error) throw error; return data; };
 M.sb = sb;
 let session = null;
@@ -15,11 +16,11 @@ const authView = (mode='login', note='') => new Promise(res => {
   const resolve = x => { document.body.classList.remove('authing'); res(x); };
   document.body.classList.add('authing');
   const v = M.$('#view');
-  let ref = ''; try{ ref = (new URLSearchParams(location.search).get('ref') || localStorage.getItem('mogged.ref') || '').replace(/[^A-Za-z0-9_]/g,'').slice(0,18); }catch(e){}
-  if(ref && mode==='login' && !note) mode = 'signup';
+  let ref = '', vs = ''; try{ ref = (new URLSearchParams(location.search).get('ref') || localStorage.getItem('mogged.ref') || '').replace(/[^A-Za-z0-9_]/g,'').slice(0,18); vs = (new URLSearchParams(location.search).get('vs') || localStorage.getItem('mogged.vs') || '').replace(/[^A-Za-z0-9_]/g,'').slice(0,18); }catch(e){}
+  if((ref || vs) && mode==='login' && !note) mode = 'signup';
   const draw = () => {
     v.innerHTML = `<div style="max-width:440px;margin:5vh auto 0"><div class="boot-logo" style="text-align:center">MOGGED<span>.</span></div><p class="muted" style="text-align:center;margin-bottom:${ref?10:20}px">Rate. Improve. Compete. Mog.</p>
-     ${ref?`<div class="note ok" style="margin-bottom:14px;text-align:center"><b>@${esc(ref)}</b> invited you. Join now for <span class="coin">100</span> bonus coins.</div>`:''}
+     ${vs?`<div class="note ok" style="margin-bottom:14px;text-align:center;border-color:#FF3030">⚔️ <b>@${esc(vs)}</b> challenged you to a Mog Battle. Join free to accept, plus <span class="coin">100</span> bonus coins.</div>`:ref?`<div class="note ok" style="margin-bottom:14px;text-align:center"><b>@${esc(ref)}</b> invited you. Join now for <span class="coin">100</span> bonus coins.</div>`:''}
      <div class="card glow">
       <div class="row" style="margin-bottom:14px">${[['login','Log in'],['signup','Create account']].map(([k,l])=>`<button class="chip ${mode===k?'on':''}" data-m="${k}">${l}</button>`).join('')}</div>
       ${mode==='reset' ? `<h2>Reset password</h2><label class="f">Email<input type="email" id="ae" autocomplete="email" style="width:100%;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:11px 13px;min-height:44px"></label>`

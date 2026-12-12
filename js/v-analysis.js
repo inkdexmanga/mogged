@@ -29,7 +29,7 @@ M.views.analysis = v => {
   const todayN = hist.filter(h=>M.today(new Date(h.at))===M.today()).length;
   const LIMIT = 5;
   if(A.result){ renderResult(v, A.result, A.url, hist); return; }
-  v.innerHTML = M.head('AI Analysis', S.sample ? 'Upload a clear selfie. The AI scores 12 categories and writes what\'s working and what to try.' : 'Upload a clear selfie. On-device face AI maps 478 points on your face and scores 12 categories. Your photo is analyzed right on your phone or laptop.') + `
+  v.innerHTML = (M.firstRunBanner?M.firstRunBanner(1):'') + M.head('AI Analysis', S.sample ? 'Upload a clear selfie. The AI scores 12 categories and writes what\'s working and what to try.' : 'Upload a clear selfie. On-device face AI maps 478 points on your face and scores 12 categories. Your photo is analyzed right on your phone or laptop.') + `
   <div class="grid g2">
     <div class="card glow">
       <div id="drop" style="border:2px dashed #333;border-radius:14px;aspect-ratio:4/5;max-height:520px;display:grid;place-items:center;overflow:hidden;cursor:pointer;background:#050505;position:relative">
@@ -101,7 +101,8 @@ function renderResult(v, r, url, hist){
           ${prev?`<span class="pill ${r.overall>=prev.overall?'ok':'warn'}">${r.overall>=prev.overall?'+':''}${M.fmt(r.overall-prev.overall)} vs ${new Date(prev.at).toLocaleDateString()}</span>`:''}
           <p style="margin-top:12px">${esc(r.summary)}</p>
           <div class="row"><span class="small muted">Strongest:</span>${(r.strongest||[]).map(k=>`<span class="pill red">${esc(M.catName(k))}</span>`).join('')}</div>
-          <button class="btn p sm" id="shareScore" style="margin-top:12px">${M.ic('share')} Share my score</button>
+          <div class="row" style="margin-top:12px"><button class="btn p sm" id="shareScore">${M.ic('share')} Share my score</button><button class="btn sm" data-vsscore="${r.overall}">${M.ic('battles')} Challenge a friend</button></div>
+          ${S.firstRun?`<div class="note ok" style="margin-top:12px"><b>Step 2 of 2:</b> challenge a friend to beat your score, or <a href="#profile" class="red">set up your profile</a>.</div>`:''}
         </div>
       </div>
       <div>${M.radar(sc, prev?.scores)}${prev?'<p class="small muted" style="text-align:center">Dashed line: your previous analysis</p>':''}</div>
@@ -127,6 +128,7 @@ function renderResult(v, r, url, hist){
   if(!r.faceShape && url && M.landmarks){ fetch(url).then(x=>x.blob()).then(M.landmarks).then(L=>{ if(!L) return; const box=v.querySelector('#fsbox'); if(box) box.innerHTML=M.faceShapeCard(M.faceShapeOf(L.Q), true); }).catch(()=>{}); }
   v.querySelector('#plan').onclick = () => { A.result=null; M.go('glowup','plan'); };
   v.querySelector('#shareScore') && (v.querySelector('#shareScore').onclick = () => M.shareScore(r, url));
+  v.querySelector('[data-vsscore]') && (v.querySelector('[data-vsscore]').onclick = () => { S.firstRun = false; M.shareChallenge(r.overall); });
 }
 
 M.analyzeStart = blob => { A.blob=blob; A.url=URL.createObjectURL(blob); A.keep=false; A.result=null; M.go('analysis'); setTimeout(run,100); };

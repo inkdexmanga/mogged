@@ -94,7 +94,7 @@ Include an area entry for each focus they picked (max 8), 3-5 hairstyles if hair
 const AREA_IC = {Hair:'customize', Jawline:'profile', 'Eye area':'eye', Skin:'star', Body:'workouts', Style:'shop', Smile:'heart', Posture:'glowup', 'Facial hair':'customize', Confidence:'fire'};
 M.blueprintTab = el => {
   const q = quiz(), b = bp();
-  if(!q){ el.innerHTML = `<section class="card glow" style="padding:clamp(20px,4vw,36px)"><h2>Build your blueprint</h2><p class="muted">14 quick questions: the look you're going for, your hair texture and styles you like (straight to 4C, waves, locs, braids, fades and more), eye area, skin and body goals. The AI turns it into a personal plan with hairstyle picks, routines and tips.</p><button class="btn p" id="qs">Start the questionnaire</button><p class="small muted" style="margin-top:10px">About 2 minutes. Your answers are private.</p></section>`; el.querySelector('#qs').onclick = M.openQuiz; return; }
+  if(!q){ el.innerHTML = `${M.firstRunBanner?M.firstRunBanner(1):''}<section class="card glow" style="padding:clamp(20px,4vw,36px)"><h2>Build your blueprint</h2><p class="muted">14 quick questions: the look you're going for, your hair texture and styles you like (straight to 4C, waves, locs, braids, fades and more), eye area, skin and body goals. The AI turns it into a personal plan with hairstyle picks, routines and tips.</p><button class="btn p" id="qs">Start the questionnaire</button><p class="small muted" style="margin-top:10px">About 2 minutes. Your answers are private.</p></section>`; el.querySelector('#qs').onclick = M.openQuiz; return; }
   if(busy){ el.innerHTML = M.loading('Building your blueprint…'); return; }
   const a = q.a||{};
   el.innerHTML = `${b? `

@@ -321,3 +321,11 @@ body.camopen{overflow:hidden}
   box-shadow:0 0 14px rgba(255,201,60,.55),inset 0 0 10px rgba(255,201,60,.22);animation:sh 2.6s linear infinite;line-height:1.4;white-space:nowrap;text-shadow:none}
 .t-first b{font-family:serif;font-size:1.25em;letter-spacing:0;filter:drop-shadow(0 0 4px #ffc93c)}
 .t-first.big{font-size:22px;padding:6px 16px 6px 12px;border-radius:10px}
+/* feedback + owner stats */
+.fbbtn{display:flex;align-items:center;gap:8px;width:100%;margin-top:8px;background:transparent;border:1px dashed #333;color:#bbb;border-radius:12px;padding:9px 12px;font-weight:700;cursor:pointer}
+.fbbtn:hover{border-color:#FF3030;color:#fff}.fbbtn svg{width:18px;height:18px}
+.sbars{display:flex;align-items:flex-end;gap:6px;height:170px;padding-top:18px}
+.sbar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;min-width:0}
+.sbar i{display:block;width:100%;background:linear-gradient(#FF3030,#a00);border-radius:6px 6px 2px 2px}
+.sbar b{position:absolute;top:0;font-size:11px}.sbar span{font-size:10px;color:#888;margin-top:4px;white-space:nowrap}
+.fstep{margin-bottom:10px}.fstep .vbar{margin-top:4px}

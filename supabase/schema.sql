@@ -125,3 +125,69 @@ create table if not exists public.push_sent (id text primary key, at timestamptz
 alter table public.push_keys enable row level security;
 alter table public.push_sent enable row level security;
 revoke all on public.push_keys, public.push_sent from anon, authenticated;
+
+-- feedback: only the sender and the site owner can read it
+create or replace function public.can_read(p text, d jsonb) returns boolean language sql stable as $$
+  select case
+    when auth.uid() is null then false
+    when p like 'data/users/%'    then seg(p,3) = auth.uid()::text
+    when p like 'reports/%'       then seg(p,2) = auth.uid()::text or is_app_owner()
+    when p like 'feedback/%'      then seg(p,2) = auth.uid()::text or is_app_owner()
+    when p like 'dms/%'           then d->>'from' = auth.uid()::text or d->>'to' = auth.uid()::text
+    when p like 'notifications/%' then d->>'to' = auth.uid()::text or d->>'from' = auth.uid()::text
+    else true
+  end
+$$;
+
+-- owner-only stats: totals and counts, never anyone's private content
+create or replace function public.app_stats() returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare
+  now_ms numeric := extract(epoch from now()) * 1000;
+  r jsonb;
+begin
+  if not is_app_owner() then raise exception 'Only the MOGGED owner can see stats'; end if;
+  with p as (select split_part(path,'/',2) as uid, data from docs where col = 'profiles'),
+  priv as (select split_part(col,'/',3) as uid, data->>'kind' as kind, path from docs where col like 'data/users/%')
+  select jsonb_build_object(
+    'totals', jsonb_build_object(
+      'accounts', (select count(*) from auth.users),
+      'setup', (select count(*) from p where data ? 'username'),
+      'scans', (select count(*) from priv where kind = 'analysis'),
+      'checkins', (select count(*) from priv where kind = 'checkin'),
+      'blueprints', (select count(*) from priv where path like '%/blueprint'),
+      'battles', (select count(*) from docs where col = 'battles' and data->>'status' = 'done'),
+      'shorts', (select count(*) from docs where col = 'videos'),
+      'posts', (select count(*) from docs where col in ('posts','wall')),
+      'stories', (select count(*) from docs where col = 'stories'),
+      'comments', (select count(*) from docs where col = 'comments'),
+      'likes', (select count(*) from docs where col = 'likes'),
+      'follows', (select count(*) from docs where col = 'follows'),
+      'messages', (select count(*) from docs where col = 'dms'),
+      'crews', (select count(*) from docs where col = 'crews'),
+      'tentries', (select count(*) from docs where col = 'tentries'),
+      'votes', (select count(*) from docs where col = 'votes'),
+      'push', (select count(*) from docs where path like 'data/users/%/push' and jsonb_array_length(coalesce(data->'subs','[]'::jsonb)) > 0),
+      'invited', (select count(*) from p where coalesce(data->>'invitedBy','') not in ('','null'))),
+    'active', jsonb_build_object(
+      'hour', (select count(*) from p where coalesce((data->>'lastSeen')::numeric,0) > now_ms - 3600000),
+      'day',  (select count(*) from p where coalesce((data->>'lastSeen')::numeric,0) > now_ms - 86400000),
+      'week', (select count(*) from p where coalesce((data->>'lastSeen')::numeric,0) > now_ms - 604800000)),
+    'funnel', jsonb_build_object(
+      'accounts', (select count(*) from auth.users),
+      'setup', (select count(*) from p where data ? 'username'),
+      'scanned', (select count(distinct uid) from priv where kind = 'analysis'),
+      'battled', (select count(distinct u) from (select data->>'p1' u from docs where col='battles' and data->>'status'='done' union select data->>'p2' from docs where col='battles' and data->>'status'='done') b),
+      'posted', (select count(distinct data->>'uid') from docs where col in ('videos','posts','wall','stories')),
+      'invited', (select count(distinct data->>'invitedBy') from p where coalesce(data->>'invitedBy','') not in ('','null'))),
+    'signups', (select coalesce(jsonb_agg(jsonb_build_object('d', to_char(d,'YYYY-MM-DD'), 'n', n) order by d), '[]'::jsonb) from (
+       select g::date d, (select count(*) from auth.users u where (u.created_at at time zone 'America/New_York')::date = g::date) n
+       from generate_series((now() at time zone 'America/New_York')::date - 13, (now() at time zone 'America/New_York')::date, interval '1 day') g) s),
+    'top', (select coalesce(jsonb_agg(t), '[]'::jsonb) from (select uid, data->>'username' username, coalesce((data->>'xp')::numeric,0) xp, (data->>'lastSeen')::numeric "lastSeen"
+       from p where data ? 'username' order by coalesce((data->>'lastSeen')::numeric,0) desc limit 10) t),
+    'storage_mb', (select round(coalesce(sum((metadata->>'size')::numeric),0)/1048576, 1) from storage.objects),
+    'db_mb', round(pg_database_size(current_database())/1048576.0, 1)
+  ) into r;
+  return r;
+end $$;
+revoke all on function public.app_stats() from public, anon;
+grant execute on function public.app_stats() to authenticated;

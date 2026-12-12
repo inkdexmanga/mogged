@@ -11,7 +11,9 @@ try{
   const crew = new URLSearchParams(location.search).get('crew');
   if(ref && /^[A-Za-z0-9_]{3,18}$/.test(ref)) localStorage.setItem('mogged.ref', ref.toLowerCase());
   if(crew && /^c[\w-]{3,40}$/.test(crew)) localStorage.setItem('mogged.crew', crew);
-  if(ref || crew) history.replaceState(null, '', location.pathname + location.hash);
+  const vsq = new URLSearchParams(location.search).get('vs');
+  if(vsq && /^[A-Za-z0-9_]{3,18}$/.test(vsq)) localStorage.setItem('mogged.vs', vsq.toLowerCase());
+  if(ref || crew || vsq) history.replaceState(null, '', location.pathname + location.hash);
 }catch(e){}
 M.pendingRef = () => { try{ return localStorage.getItem('mogged.ref') || ''; }catch(e){ return ''; } };
 M.clearRef = () => { try{ localStorage.removeItem('mogged.ref'); }catch(e){} };

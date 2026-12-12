@@ -295,7 +295,7 @@ M.GROUPS = [
   {id:'glow', n:'Glow-Up', ic:'glowup', r:[['glowup','Progress'],['analysis','AI scan'],['workouts','Workouts']]},
   {id:'battle', n:'Battles', ic:'battles', r:[['battles','Battles'],['arena','Watch & vote'],['leaderboards','Rankings']]},
   {id:'social', n:'Social', ic:'shorts', r:[['shorts','Shorts'],['crews','Crews'],['community','Community'],['shop','Shop'],['creator','Creator']]},
-  {id:'me', n:'Me', ic:'profile', r:[['profile','Profile'],['customize','Customize'],['trading','Trading'],['settings','Settings']]}];
+  {id:'me', n:'Me', ic:'profile', r:[['profile','Profile'],['customize','Customize'],['trading','Trading'],['settings','Settings'],['stats','Stats']]}];
 M.groupOf = r => M.GROUPS.find(g=>g.r.some(x=>x[0]===r));
 M.NAV = M.GROUPS.flatMap(g=>g.r);
 /* pages that need an account (others must see it) */
@@ -315,7 +315,7 @@ M.render = () => {
   if(S.owner && !S.local && !S.devChecked && M.grantDev){ S.devChecked=true; setTimeout(M.grantDev,800); }
   if(!S.local && !S.me.dmKey && !S.dmInit && M.dmReady){ S.dmInit=true; setTimeout(()=>M.dmReady().catch(e=>{ console.warn(e); S.dmInit=false; }),1200); }
   try { M.views[S.route](v, S.param); } catch(e){ console.error(e); v.innerHTML = `<div class="empty"><b>Something broke on this page</b>${esc(e.message)}</div>`; }
-  if(grp && grp.r.length>1 && S.me?.username) v.insertAdjacentHTML('afterbegin', `<nav class="subnav" aria-label="${esc(grp.n)}">${grp.r.map(([r,l])=>`<a href="#${r}" class="${r===S.route?'on':''}">${l}</a>`).join('')}</nav>`);
+  if(grp && grp.r.length>1 && S.me?.username) v.insertAdjacentHTML('afterbegin', `<nav class="subnav" aria-label="${esc(grp.n)}">${grp.r.filter(([r])=>r!=='stats'||(M.isOwner&&M.isOwner())).map(([r,l])=>`<a href="#${r}" class="${r===S.route?'on':''}">${l}</a>`).join('')}</nav>`);
   v.firstElementChild?.classList.add('fade');
   S.lastRoute = S.route;
 };
@@ -337,7 +337,7 @@ M.paintChrome = () => {
   M.$('#sidecard').innerHTML = `${M.streakChip&&S.me.loginStreak?`<div style="margin-bottom:8px">${M.streakChip()}<span class="small muted">day streak</span></div>`:''}<a href="#profile" class="card" style="display:block;padding:14px">
     <div class="row" style="flex-wrap:nowrap">${M.av(S.uid,40)}<div class="col" style="gap:0;overflow:hidden">${M.nm(S.uid)}<span class="small muted">Lv ${lv.level} · ${rk.n}</span></div></div>
     <div class="bar" style="margin:10px 0 6px"><i style="width:${lv.pct}%"></i></div>
-    <div class="row between small"><span class="coin">${M.int(S.me.coins)}</span><span class="muted">${lv.into}/${lv.need} XP</span></div></a>`;
+    <div class="row between small"><span class="coin">${M.int(S.me.coins)}</span><span class="muted">${lv.into}/${lv.need} XP</span></div></a>${M.feedbackButton?M.feedbackButton():''}`;
   M.$('#topstats').innerHTML = `${M.streakChip?M.streakChip():''}<span class="coin small">${M.int(S.me.coins)}</span><a class="btn ghost sm" href="#create" aria-label="Create" style="width:40px;padding:0">${M.ic('plus')}</a><a class="btn ghost sm" href="#messages" aria-label="Inbox" style="position:relative;width:40px;padding:0">${M.ic('messages')}${n?`<span class="nb">${n}</span>`:''}</a>`;
 };
 M.showNotes = () => {

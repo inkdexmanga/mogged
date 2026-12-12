@@ -28,6 +28,7 @@ M.views.battles = (v, param) => {
   if(!S.sample && me.battleOptIn) M.loadFaceModel().catch(()=>{});
   if(!me.battleOptIn){ optIn(v); return; }
   S.live = ['battles','profiles','tentries','votes']; M.claimTourney && setTimeout(M.claimTourney, 600);
+  if(S.vsTarget && M.takeVs) setTimeout(M.takeVs, 400);
   const rk = M.rankOf(me.mmr||1000); const ends = M.seasonEnds(); const dl = Math.ceil((ends-Date.now())/864e5);
   const mine = S.data.battles.filter(b=>b.p1===S.uid||b.p2===S.uid||b.target===S.uid);
   const incoming = mine.filter(b=>b.status==='challenge'&&b.target===S.uid);
@@ -262,7 +263,7 @@ function detail(v, b){
      <tr style="border-top:1px solid #333"><td style="padding:10px 8px"><b>Weighted total</b></td><td style="text-align:center"><b>${M.fmt(r.a.total)}</b></td><td></td><td style="text-align:center"><b>${M.fmt(r.b.total)}</b></td></tr></tbody></table></div>
      ${r.notes?`<p class="muted small" style="margin:10px 0 0">Judge's note: ${esc(r.notes)}</p>`:''}
      <p class="small muted" style="margin:6px 0 0">Photo quality: ${M.fmt(r.a.quality)} vs ${M.fmt(r.b.quality)}. Scores rate these photos only.</p></div>`:''}
-   ${amIn&&b.status==='done'?`<div class="row" style="justify-content:center;margin-top:16px">${r.winner&&b[r.winner]===S.uid?`<button class="btn p" id="shw">${M.ic('share')} Share your win</button>`:''}<a class="btn ${r.winner&&b[r.winner]===S.uid?'':'p'}" href="#analysis">Work on your scores</a>${players.length===2?`<button class="btn" id="rep">${M.ic('flag')} Report opponent's photo</button>`:''}</div>`:''}`;
+   ${amIn&&b.status==='done'?`<div class="row" style="justify-content:center;margin-top:16px">${r.winner&&b[r.winner]===S.uid?`<button class="btn p" id="shw">${M.ic('share')} Share your win</button>`:''}<button class="btn" data-vslink>${M.ic('battles')} Challenge a friend</button><a class="btn ${r.winner&&b[r.winner]===S.uid?'':'p'}" href="#analysis">Work on your scores</a>${players.length===2?`<button class="btn" id="rep">${M.ic('flag')} Report opponent's photo</button>`:''}</div>`:''}`;
   v.querySelector('#bk').onclick = () => M.go('battles');
   v.querySelector('#shw') && (v.querySelector('#shw').onclick = () => M.shareWin(b));
   v.querySelector('#rep')&&(v.querySelector('#rep').onclick=()=>{ const o=b.p1===S.uid?b.p2:b.p1; M.report('b', b.id, o); });

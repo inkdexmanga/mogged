@@ -120,7 +120,11 @@ M.ITEMS = [
  {id:'t-grind',type:'title',name:'Main Character',rarity:'legendary',price:2000,lvl:10},
  {id:'t-season',type:'title',name:'Season Champion',rarity:'mythic',season:true},
  {id:'t-dev',type:'title',name:'DEVELOPER',rarity:'mythic',dev:true},
- {id:'t-top10',type:'title',name:'Top 10 Mogger',rarity:'legendary',season:true}
+ {id:'t-top10',type:'title',name:'Top 10 Mogger',rarity:'legendary',season:true},
+ // invite rewards
+ {id:'t-recruit',type:'title',name:'Recruiter',rarity:'epic',invite:3},
+ {id:'fr-plug',type:'frame',name:'The Plug',rarity:'legendary',invite:10},
+ {id:'t-ambassador',type:'title',name:'MOGGED Ambassador',rarity:'mythic',invite:25}
 ];
 M.item = id => M.ITEMS.find(i=>i.id===id);
 

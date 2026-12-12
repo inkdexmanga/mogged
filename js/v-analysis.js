@@ -101,6 +101,7 @@ function renderResult(v, r, url, hist){
           ${prev?`<span class="pill ${r.overall>=prev.overall?'ok':'warn'}">${r.overall>=prev.overall?'+':''}${M.fmt(r.overall-prev.overall)} vs ${new Date(prev.at).toLocaleDateString()}</span>`:''}
           <p style="margin-top:12px">${esc(r.summary)}</p>
           <div class="row"><span class="small muted">Strongest:</span>${(r.strongest||[]).map(k=>`<span class="pill red">${esc(M.catName(k))}</span>`).join('')}</div>
+          <button class="btn p sm" id="shareScore" style="margin-top:12px">${M.ic('share')} Share my score</button>
         </div>
       </div>
       <div>${M.radar(sc, prev?.scores)}${prev?'<p class="small muted" style="text-align:center">Dashed line: your previous analysis</p>':''}</div>
@@ -122,6 +123,7 @@ function renderResult(v, r, url, hist){
   </div>`).join('')}</div>`;
   v.querySelector('#back').onclick = () => { A.result=null; A.blob=null; if(A.url&&A.url.startsWith('blob:')) URL.revokeObjectURL(A.url); A.url=''; M.render(); };
   v.querySelector('#plan').onclick = () => { A.result=null; M.go('glowup','plan'); };
+  v.querySelector('#shareScore') && (v.querySelector('#shareScore').onclick = () => M.shareScore(r, url));
 }
 
 M.analyzeStart = blob => { A.blob=blob; A.url=URL.createObjectURL(blob); A.keep=false; A.result=null; M.go('analysis'); setTimeout(run,100); };

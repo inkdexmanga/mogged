@@ -272,3 +272,11 @@ body.camopen{overflow:hidden}
 #cam .camsnap{width:74px;height:74px;border-radius:50%;border:5px solid #fff;background:#FF3030;cursor:pointer;flex:none;box-shadow:0 0 24px #FF303088}
 #cam .camsnap:disabled{opacity:.35;cursor:not-allowed}
 #cam .cambar .btn{min-width:120px}
+.fr-plug::after{inset:-5px;border:3px solid transparent;background:conic-gradient(#33d17a,#ffd84a,#fff,#33d17a) border-box;-webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spinf 2.4s linear infinite;filter:drop-shadow(0 0 7px #33d17a)}
+.invitecard .bar{height:8px;background:#222;border-radius:9px;overflow:hidden}.invitecard .bar i{display:block;height:100%;background:linear-gradient(90deg,#FF3030,#ff7a7a)}
+.landing{max-width:760px;margin:40px auto 60px;text-align:center;padding:0 4px}
+.landing h2{font-family:var(--fd);font-size:clamp(30px,6vw,46px);line-height:1;margin:0 0 6px;text-transform:uppercase}
+.ltiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:18px;text-align:left}
+.ltile{background:#0d0d0d;border:1px solid #222;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:4px}
+.ltile>span:first-child{width:26px;height:26px;display:block}
+.ltile svg{width:26px;height:26px}

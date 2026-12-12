@@ -51,10 +51,11 @@ M.views.onboard = v => {
     $('#obDone').disabled=true; $('#obDone').textContent='Setting up…';
     try{
       let avatar = ''; if(ob.avatarBlob){ try{ avatar = await M.upload(ob.avatarBlob); }catch(e){ M.toast(esc(e.message)); } }
-      const prof = {username:ob.username, avatar, bio:'', goals:ob.goals, adult:ob.adult, xp:0, coins:250, earned:250, mmr:1000, season:M.seasonId(), sWins:0, sLosses:0, sPlayed:0, sPeak:1000, wins:0, losses:0, streak:0, bestStreak:0, inventory:[], equip:{frame:'',bg:'',name:'',title:'',badges:[]}, achievements:[], privacy:{profile:'public',progress:'private',battles:'public',videos:'public'}, battleOptIn:false, agreedAt:Date.now(), tradeOpen:true, loginDay:M.today(), loginStreak:1, counts:{videos:0,reviews:0,posts:0,helpful:0}, saved:{videos:[],products:[]}, topics:[], blocked:[], createdAt:Date.now()};
+      const invitedBy = await M.resolveRef(); const bonus = invitedBy ? M.NEW_USER_BONUS : 0;
+      const prof = {username:ob.username, avatar, bio:'', goals:ob.goals, adult:ob.adult, xp:0, coins:250+bonus, earned:250+bonus, invitedBy: invitedBy||null, mmr:1000, season:M.seasonId(), sWins:0, sLosses:0, sPlayed:0, sPeak:1000, wins:0, losses:0, streak:0, bestStreak:0, inventory:[], equip:{frame:'',bg:'',name:'',title:'',badges:[]}, achievements:[], privacy:{profile:'public',progress:'private',battles:'public',videos:'public'}, battleOptIn:false, agreedAt:Date.now(), tradeOpen:true, loginDay:M.today(), loginStreak:1, counts:{videos:0,reviews:0,posts:0,helpful:0}, saved:{videos:[],products:[]}, topics:[], blocked:[], createdAt:Date.now()};
       await M.write(()=>M.doc('profiles/'+S.uid).set(prof),'create your profile');
       S.me = prof; M.paintChrome();
-      M.toast('Welcome to MOGGED. <span class="coin">250</span> starter coins','ok');
+      M.clearRef(); M.toast(`Welcome to MOGGED. <span class="coin">${250+bonus}</span> starter coins${bonus?' (invite bonus included)':''}`,'ok');
       location.hash='home'; M.render();
     }catch(e){ $('#obDone').disabled=false; $('#obDone').textContent='Enter MOGGED'; }
   });
@@ -96,6 +97,7 @@ const quick = pending => `<div class="grid g4" style="margin-top:16px">
 
 /* ---------- home ---------- */
 M.views.home = v => {
+  M.claimInvites && setTimeout(M.claimInvites, 400);
   S.live = ['profiles','battles','videos','priv','notes','wall','likes','stories'];
   const me = S.me, lv = M.levelOf(me.xp||0), rk = M.rankOf(me.mmr||1000);
   const ends = M.seasonEnds(); const daysLeft = Math.ceil((ends-Date.now())/864e5);
@@ -124,6 +126,8 @@ M.views.home = v => {
   ${(S.me.startDone || M.checkins?.().length) ? M.ciBanner() : ''}
   ${M.startCard()}
   ${M.recapCard()}
+  ${M.installCard?M.installCard():''}
+  ${M.inviteCard?M.inviteCard():''}
 
   <div class="grid g2" style="margin-top:8px">
     <section>

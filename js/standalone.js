@@ -14,8 +14,11 @@ const authView = (mode='login', note='') => new Promise(res => {
   const resolve = x => { document.body.classList.remove('authing'); res(x); };
   document.body.classList.add('authing');
   const v = M.$('#view');
+  let ref = ''; try{ ref = (new URLSearchParams(location.search).get('ref') || localStorage.getItem('mogged.ref') || '').replace(/[^A-Za-z0-9_]/g,'').slice(0,18); }catch(e){}
+  if(ref && mode==='login' && !note) mode = 'signup';
   const draw = () => {
-    v.innerHTML = `<div style="max-width:440px;margin:6vh auto 0"><div class="boot-logo" style="text-align:center">MOGGED<span>.</span></div><p class="muted" style="text-align:center;margin-bottom:20px">Rate. Improve. Compete. Mog.</p>
+    v.innerHTML = `<div style="max-width:440px;margin:5vh auto 0"><div class="boot-logo" style="text-align:center">MOGGED<span>.</span></div><p class="muted" style="text-align:center;margin-bottom:${ref?10:20}px">Rate. Improve. Compete. Mog.</p>
+     ${ref?`<div class="note ok" style="margin-bottom:14px;text-align:center"><b>@${esc(ref)}</b> invited you. Join now for <span class="coin">100</span> bonus coins.</div>`:''}
      <div class="card glow">
       <div class="row" style="margin-bottom:14px">${[['login','Log in'],['signup','Create account']].map(([k,l])=>`<button class="chip ${mode===k?'on':''}" data-m="${k}">${l}</button>`).join('')}</div>
       ${mode==='reset' ? `<h2>Reset password</h2><label class="f">Email<input type="email" id="ae" autocomplete="email" style="width:100%;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:11px 13px;min-height:44px"></label>`
@@ -26,8 +29,22 @@ const authView = (mode='login', note='') => new Promise(res => {
       <button class="btn p" id="ago" style="width:100%">${mode==='signup'?'Create account':mode==='reset'?'Send reset link':'Log in'}</button>
       <div class="row between small" style="margin-top:12px">${mode==='login'?'<button class="btn ghost sm" data-m="reset">Forgot password?</button>':'<button class="btn ghost sm" data-m="login">Back to log in</button>'}<button class="btn ghost sm" id="adev">Use without an account</button></div>
      </div>
-     <p class="small muted" style="text-align:center;margin-top:14px">By continuing you agree to the MOGGED rules shown when you join.</p></div>`;
+     <p class="small muted" style="text-align:center;margin-top:14px">By continuing you agree to the MOGGED rules shown when you join.</p></div>
+     ${mode!=='reset'?`<div class="landing">
+       <h2>Glow up. Get rated. Mog everyone.</h2>
+       <p class="muted">Free, no download, works on any phone or laptop.</p>
+       <div class="ltiles">${[
+         ['eye','AI face scan','478-point face scan with 12 scores, run on your own device.'],
+         ['battles','Mog Battles','Ranked 1v1s against real people, judged fairly by the AI.'],
+         ['workouts','Your glow-up blueprint','Hair for every texture (waves, locs, afros, braids), skin, jaw, body.'],
+         ['glowup','Weekly check-ins','Same angles every week, so you can see your progress.'],
+         ['shorts','Shorts & stories','Post your glow-up and blow up on the feed.'],
+         ['creator','Levels, seasons & drops','XP, coins, limited cosmetics, trading and a creator program.']
+       ].map(([i,t,d])=>`<div class="ltile"><span class="red">${M.ic?M.ic(i):''}</span><b>${t}</b><span class="small muted">${d}</span></div>`).join('')}</div>
+       <button class="btn p" id="lcta" style="width:100%;margin-top:16px">${mode==='signup'?'Create my free account':'Join MOGGED free'}</button>
+     </div>`:''}`;
     v.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{ mode=b.dataset.m; note=''; draw(); });
+    v.querySelector('#lcta')&&(v.querySelector('#lcta').onclick=()=>{ mode='signup'; note=''; draw(); window.scrollTo({top:0,behavior:'smooth'}); setTimeout(()=>v.querySelector('#ae')?.focus(),300); });
     v.querySelector('#adev').onclick = () => { window.MOGGED_DEVICE = true; resolve(null); };
     const go = async () => {
       const email = v.querySelector('#ae').value.trim(), pw = v.querySelector('#ap')?.value || '', m = v.querySelector('#am'), b = v.querySelector('#ago');

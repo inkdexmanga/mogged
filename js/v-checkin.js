@@ -63,7 +63,7 @@ M.startCheckin = () => {
      <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:14px 0">${got.map(a=>`<div><img src="${URL.createObjectURL(shots[a.k])}" alt="" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px"><div class="small muted" style="text-align:center">${esc(a.n)}</div></div>`).join('')}</div>
      <label class="f">Note (optional)<input type="text" id="cn" maxlength="140" placeholder="e.g. Started retinol, new haircut"></label>
      <div class="row" style="margin:10px 0">${['skincare','hair','fitness','grooming','style','sleep'].map(t=>`<button class="chip" data-tag="${t}">${t}</button>`).join('')}</div>
-     ${S.me.adult&&S.sample?'<label class="row small"><input type="checkbox" id="ca"> Run an AI analysis on the front photo (counts toward your daily limit)</label>':''}
+     ${S.me.adult?'<label class="row small"><input type="checkbox" id="ca"> Run an AI analysis on the front photo (counts toward your daily limit)</label>':''}
      <p class="small muted">Saved privately to your glow-up timeline. Only you can see check-in photos.</p><p class="small red" id="ce"></p>
      <div class="row" style="justify-content:flex-end"><button class="btn" id="bk">Back</button><button class="btn p" id="sv">Save check-in</button></div>`;
     const tags = new Set();

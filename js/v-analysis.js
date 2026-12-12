@@ -24,16 +24,17 @@ const tipsCard = `<div class="card"><h3>For a consistent score</h3><div class="l
 M.views.analysis = v => {
   S.live = ['priv'];
   if(!S.me.adult){ v.innerHTML = M.head('AI Analysis','') + `<div class="empty"><b>Face scoring is for adults</b>You can still track routines, habits and an AI glow-up plan.<div style="margin-top:12px"><a class="btn p" href="#glowup">Open Glow-Up</a></div></div>`; return; }
+  if(!S.sample) M.loadFaceModel().catch(()=>{});
   const hist = S.priv.filter(x=>x.kind==='analysis').sort((a,b)=>b.at-a.at);
   const todayN = hist.filter(h=>M.today(new Date(h.at))===M.today()).length;
   const LIMIT = 5;
   if(A.result){ renderResult(v, A.result, A.url, hist); return; }
-  v.innerHTML = M.head('AI Analysis','Upload a clear selfie. Claude\'s vision model scores 12 categories and writes what\'s working and what to try.') + `
+  v.innerHTML = M.head('AI Analysis', S.sample ? 'Upload a clear selfie. The AI scores 12 categories and writes what\'s working and what to try.' : 'Upload a clear selfie. On-device face AI maps 478 points on your face and scores 12 categories. Your photo is analyzed right on your phone or laptop.') + `
   <div class="grid g2">
     <div class="card glow">
       <div id="drop" style="border:2px dashed #333;border-radius:14px;aspect-ratio:4/5;max-height:520px;display:grid;place-items:center;overflow:hidden;cursor:pointer;background:#050505;position:relative">
         ${A.url?`<img src="${A.url}" alt="Your photo" style="width:100%;height:100%;object-fit:cover">`:`<div style="text-align:center;padding:20px"><div class="red" style="width:48px;margin:auto">${M.ic('upload')}</div><b>Drop a selfie or tap to choose</b><div class="small muted">JPEG or PNG. Taking a photo works on phones.</div></div>`}
-        ${A.busy?`<div style="position:absolute;inset:0;background:#000b;display:grid;place-items:center;text-align:center"><div><div class="spin"></div><b id="aStep">Analyzing your photo…</b><div class="small muted">This takes 15–40 seconds</div></div></div>`:''}
+        ${A.busy?`<div style="position:absolute;inset:0;background:#000b;display:grid;place-items:center;text-align:center"><div><div class="spin"></div><b id="aStep">Analyzing your photo…</b><div class="small muted">${S.sample?'This takes 15–40 seconds':'First scan loads the face model (a few seconds)'}</div></div></div>`:''}
       </div>
       <label class="row small" style="margin:14px 0"><input type="checkbox" id="keep" ${A.keep?'checked':''}> Save this photo privately to my glow-up timeline</label>
       ${A.err?`<div class="note" style="margin-bottom:12px">${esc(A.err)}</div>`:''}
@@ -64,7 +65,7 @@ M.views.analysis = v => {
 async function run(){
   A.busy = true; A.err=''; M.render();
   const steps = ['Checking photo quality…','Reading facial proportions…','Scoring 12 categories…','Writing your breakdown…']; let i=0;
-  const t = setInterval(()=>{ const e=M.$('#aStep'); if(e) e.textContent=steps[Math.min(++i,steps.length-1)]; }, 7000);
+  const t = setInterval(()=>{ const e=M.$('#aStep'); if(e) e.textContent=steps[Math.min(++i,steps.length-1)]; }, S.sample?7000:1200);
   try{
     const r = await M.analyzeFace(A.blob, S.me.goals||[]);
     if(!r.eligible){ A.err = 'This photo can\'t be scored: '+(r.reason||'it doesn\'t meet the photo rules')+(r.quality?.tip?' Tip: '+r.quality.tip:''); return; }

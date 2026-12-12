@@ -56,10 +56,10 @@ M.openQuiz = () => {
 
 let busy = false, lastQ = '', lastA = '';
 M.buildBlueprint = async a => {
-  if(!S.sample) return M.toast('AI tips aren\'t available in this view, but your answers are saved and your hair routine is updated.');
   busy = true; M.render();
   try{
-    const out = await S.sample.json(`You are MOGGED's glow-up coach. Build a personal blueprint from this questionnaire. Be specific, practical and encouraging, like a great barber, stylist, dermatologist-informed skincare guide and trainer in one.
+    const offline = async () => { await new Promise(r=>setTimeout(r,600)); return M.localBlueprint(a); };
+    const out = !S.sample ? await offline() : await S.sample.json(`You are MOGGED's glow-up coach. Build a personal blueprint from this questionnaire. Be specific, practical and encouraging, like a great barber, stylist, dermatologist-informed skincare guide and trainer in one.
 Answers: ${JSON.stringify(a)}
 ${S.me.adult?'The user is an adult.':'The user is under 18: keep everything age-appropriate, no supplements, no aggressive actives, simple routines.'}
 Rules:
@@ -77,7 +77,7 @@ Reply ONLY JSON:
  "products":[{"type":"product type","why":"short"}],
  "honest":"1-2 sentences on what can and can't change, kind and direct",
  "programs":["ids from: jaw, eyes, hair, face, neck, lean, full, vtaper, z2, mob"]}
-Include an area entry for each focus they picked (max 8), 3-5 hairstyles if hair is a focus, 3-6 products.`, {modelTier:'complex'});
+Include an area entry for each focus they picked (max 8), 3-5 hairstyles if hair is a focus, 3-6 products.`, {modelTier:'complex'}).catch(e => offline());
     if(!out?.areas?.length) throw new Error('The AI returned an empty blueprint. Try again.');
     const clean = {kind:'blueprint', at:Date.now(), headline:String(out.headline||'Your blueprint'), vibe:String(out.vibe||''),
       areas:out.areas.slice(0,8).map(x=>({area:String(x.area||''), now:String(x.now||''), tips:(x.tips||[]).map(String).slice(0,6), avoid:(x.avoid||[]).map(String).slice(0,4)})),
@@ -107,24 +107,25 @@ M.blueprintTab = el => {
     <div class="sec"><h2>Daily routine</h2></div><div class="grid g3">${[['am','Morning'],['pm','Night'],['weekly','Weekly']].map(([k,l])=>`<div class="card"><h3>${l}</h3><ol class="small" style="padding-left:18px;margin:0">${(b.routine[k]||[]).map(s=>`<li>${esc(s)}</li>`).join('')}</ol></div>`).join('')}</div>
     ${b.products?.length?`<div class="sec"><h2>What to get</h2><span class="small muted">Product types, not brands. Check reviews in Shop.</span></div><div class="grid g3">${b.products.map(p=>`<div class="card"><b>${esc(p.type)}</b><div class="small muted">${esc(p.why)}</div></div>`).join('')}</div>`:''}
     ${b.honest?`<p class="note" style="margin-top:16px"><b>Real talk:</b> ${esc(b.honest)}</p>`:''}`
-   : `<div class="card glow"><h3>Your answers are saved</h3><p class="muted small">${S.sample?'Build your AI blueprint from them.':'AI tips aren\'t available in this view, but your hair routine already uses your answers.'}</p>${S.sample?'<button class="btn p" id="gen">Build my blueprint</button>':''}</div>`}
+   : `<div class="card glow"><h3>Your answers are saved</h3><p class="muted small">Build your personal blueprint from them.</p><button class="btn p" id="gen">Build my blueprint</button></div>`}
    <section class="card" style="margin-top:16px"><h3>Ask the coach</h3><p class="small muted">Anything about hair, skin, grooming, style or training. Uses your blueprint answers.</p>
      <div class="row" style="flex-wrap:nowrap"><input type="text" id="ask" maxlength="300" placeholder="e.g. How do I get my 360 waves to connect in the back?" style="flex:1"><button class="btn p" id="askb">Ask</button></div><div id="ans" style="margin-top:10px">${lastA?`<div class="small muted" style="margin-bottom:4px">You asked: ${esc(lastQ)}</div><div class="note ok" style="white-space:pre-wrap">${esc(lastA)}</div>`:''}</div></section>
-   <div class="row" style="margin-top:14px"><button class="btn sm" id="redo">Redo questionnaire</button>${b&&S.sample?'<button class="btn sm ghost" id="regen">Rebuild blueprint</button>':''}</div>`;
+   <div class="row" style="margin-top:14px"><button class="btn sm" id="redo">Redo questionnaire</button>${b?'<button class="btn sm ghost" id="regen">Rebuild blueprint</button>':''}</div>`;
   el.querySelector('#redo').onclick = M.openQuiz;
   el.querySelector('#gen')&&(el.querySelector('#gen').onclick=()=>M.buildBlueprint(a));
   el.querySelector('#regen')&&(el.querySelector('#regen').onclick=()=>M.buildBlueprint(a));
   el.querySelectorAll('[data-start2]').forEach(x=>x.onclick=()=>M.startProgram(x.dataset.start2));
   const ask = el.querySelector('#ask'), ans = el.querySelector('#ans');
-  const go = async () => { const t = ask.value.trim(); if(!t) return; if(!S.sample) return ans.innerHTML='<p class="small muted">The coach isn\'t available in this view.</p>';
-    if(!M.capOk('ask',15)) return ans.innerHTML='<p class="small muted">You\'ve hit today\'s 15 questions. Come back tomorrow.</p>';
+  const go = async () => { const t = ask.value.trim(); if(!t) return;     if(!M.capOk('ask',15)) return ans.innerHTML='<p class="small muted">You\'ve hit today\'s 15 questions. Come back tomorrow.</p>';
     ans.innerHTML = M.loading('Thinking…'); el.querySelector('#askb').disabled = true;
+    const show = text => { lastQ = t; lastA = text; const box = M.$('#ans') || ans; const inp = M.$('#ask'); box.innerHTML = `<div class="small muted" style="margin-bottom:4px">You asked: ${esc(lastQ)}</div><div class="note ok" style="white-space:pre-wrap">${esc(lastA)}</div>`; if(inp) inp.value=''; };
+    if(!S.sample){ await new Promise(r=>setTimeout(r,350)); show(M.localAsk(t, a)); const bt = M.$('#askb'); if(bt) bt.disabled = false; return; }
     try{ const out = await S.sample(`You are MOGGED's glow-up coach: practical, specific, encouraging, honest. User's questionnaire: ${JSON.stringify(a)}. ${S.me.adult?'Adult user.':'User is under 18: age-appropriate advice only.'}
 Rules: base hair advice on hair texture, not race; no surgery, drugs, steroids, bone smashing, hard mewing or extreme diets; be honest that bone structure (jaw, "hunter eyes") can't be trained and say what does help; suggest a dermatologist or doctor when something is medical. Know Black and textured hair care well (waves and wave stages, locs and retwists, protective styles, moisture, edges, shrinkage, line-ups). Answer in 4-8 short bullet points or a short paragraph, plain text, no markdown headers.
 Question: ${t}`, {modelTier:'default'});
-      lastQ = t; lastA = out.text.replace(/\*\*/g,''); ans.innerHTML = `<div class="small muted" style="margin-bottom:4px">You asked: ${esc(lastQ)}</div><div class="note ok" style="white-space:pre-wrap">${esc(lastA)}</div>`; ask.value=''; }
-    catch(e){ ans.innerHTML = `<p class="small red">${esc(e.code==='rate_limited'?'Too many questions right now. Try again in a minute.':'Couldn\'t get an answer. Try again.')}</p>`; }
-    el.querySelector('#askb').disabled = false; };
+      show(out.text.replace(/\*\*/g,'')); }
+    catch(e){ show(M.localAsk(t, a)); }
+    const bt = M.$('#askb'); if(bt) bt.disabled = false; };
   el.querySelector('#askb').onclick = go; ask.onkeydown = e => { if(e.key==='Enter') go(); };
 };
 }

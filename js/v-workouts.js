@@ -173,14 +173,14 @@ function player(id){
 function beep(){ try{ const a=new AudioContext(); const o=a.createOscillator(); const g=a.createGain(); o.frequency.value=880; g.gain.value=.08; o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime+.18); }catch(e){} }
 
 async function coach(){
-  if(!S.sample) return M.toast('The AI coach isn\'t available in this view.');
   const days=M.$('#cd').value, eq=M.$('#ce').value, ex=M.$('#cx').value;
   W.busy=true; M.render();
   try{
-    const out = await S.sample.json(`Build a safe weekly training plan for a MOGGED user who wants to look their best. Goals: ${(S.me.goals||[]).join(', ')||'general glow-up'}. ${S.me.adult?'Adult.':'Teenager: bodyweight and light weights only, no maxing, focus on technique.'} Days per week: ${days}. Equipment: ${eq}. Experience: ${ex}.
+    const offline = async () => { await new Promise(r=>setTimeout(r,500)); return M.localTraining(days, eq, ex); };
+    const out = !S.sample ? await offline() : await S.sample.json(`Build a safe weekly training plan for a MOGGED user who wants to look their best. Goals: ${(S.me.goals||[]).join(', ')||'general glow-up'}. ${S.me.adult?'Adult.':'Teenager: bodyweight and light weights only, no maxing, focus on technique.'} Days per week: ${days}. Equipment: ${eq}. Experience: ${ex}.
 Use only standard, safe training (strength, cardio, mobility, posture, gentle neck work). Never suggest supplements beyond "ask a doctor", drugs, extreme diets, bone smashing or hard mewing.
 Available ready-made programs (use their id in "program" when a day matches one, else ""): ${M.PROGRAMS.map(p=>p.id+'='+p.name).join(', ')}.
-Reply ONLY JSON: {"days":[{"day":"Mon","focus":"short","program":"id or empty","items":["exercise sets×reps", "..."]}],"notes":"1-2 sentences on progression and recovery"} with ${days} training days plus rest-day entries where helpful.`, {modelTier:'default'});
+Reply ONLY JSON: {"days":[{"day":"Mon","focus":"short","program":"id or empty","items":["exercise sets×reps", "..."]}],"notes":"1-2 sentences on progression and recovery"} with ${days} training days plus rest-day entries where helpful.`, {modelTier:'default'}).catch(e => offline());
     if(!out?.days?.length) throw new Error('Empty plan');
     const plan = {kind:'wplan', at:Date.now(), days:out.days.slice(0,7).map(d=>({day:String(d.day||''), focus:String(d.focus||''), program:String(d.program||''), items:(d.items||[]).map(String).slice(0,8)})), notes:String(out.notes||'')};
     await M.write(()=>M.myCol().doc('wplan').set(plan),'save plan');

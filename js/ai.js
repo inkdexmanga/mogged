@@ -9,6 +9,7 @@ M.catName = k => (M.CATS.find(c=>c[0]===k)||[k,k])[1];
 /* overall = weighted mean of the 12 categories (weights shown in the UI). Battle score leaves out photo presentation. */
 M.overall = (scores, battle) => { let s=0,w=0; for(const [k,,wt] of M.CATS){ if(battle && k==='photo') continue; const v=+scores[k]; if(isFinite(v)){ s+=v*wt; w+=wt; } } return w? s/w : 0; };
 
+M.cloudAI = () => !!S.sample;
 M.aiReady = async () => { if(!S.sample) return {ok:false, why: M.SA ? (S.local ? 'Log in to use AI features.' : 'AI isn\'t set up on this site yet.') : 'AI analysis isn\'t available in this view. Open MOGGED on claude.ai while signed in.'}; try{ const l = await S.sample.limits(); if(!l.images) return {ok:false, why:'Image analysis isn\'t enabled for this view.'}; }catch(e){} return {ok:true}; };
 
 const RUBRIC = `Score each category 1.0-10.0 (one decimal) as approximate visible-presentation feedback, where 5.0 is average for an adult photo. Categories (use these exact keys): jawline, symmetry, chin, cheekbones, proportions, eyes, brows, nose, lips, skin, harmony, photo.
@@ -22,7 +23,10 @@ Rules:
 
 const SINGLE_SHAPE = `{"eligible":true,"reason":"","apparentMinor":false,"quality":{"score":7.0,"lighting":"short note","angle":"short note","sharpness":"short note","filters":"none|light|heavy","tip":"one tip for a better photo"},"categories":{"jawline":{"score":6.5,"confidence":"low|medium|high","explanation":"1-2 sentences","strengths":["..."],"improvements":["..."]}, "...all 12 keys...":{}},"summary":"2-3 sentence overview","strongest":["key","key","key"],"focus":["key","key"]}`;
 
-M.analyzeFace = async (blob, goals=[]) => {
+/* Face features use the cloud AI when the site has one, otherwise (or if it fails) the on-device face AI in faceml.js */
+const cloudOr = async (cloud, local) => { if(!S.sample) return local(); try{ return await cloud(); }catch(e){ if(e.code==='rate_limited' || /limit|unavailable|set up|missing|503|429/i.test(e.message||'')) return local(); throw e; } };
+M.analyzeFace = (blob, goals=[]) => cloudOr(() => cloudAnalyze(blob, goals), () => M.localAnalyze(blob));
+const cloudAnalyze = async (blob, goals) => {
   const r = await M.aiReady(); if(!r.ok) throw new Error(r.why);
   const prompt = `You are MOGGED's face-presentation analyst. Analyze the attached selfie.
 ${RUBRIC}
@@ -45,7 +49,8 @@ function normalize(o){
 }
 
 /* Battle: both photos judged in ONE call with the same rubric, order randomized to reduce position bias */
-M.judgeBattle = async (blobA, blobB) => {
+M.judgeBattle = (a, b) => cloudOr(() => cloudJudge(a, b), () => M.localJudge(a, b));
+const cloudJudge = async (blobA, blobB) => {
   const r = await M.aiReady(); if(!r.ok) throw new Error(r.why);
   const swap = Math.random()<.5; const imgs = swap?[blobB,blobA]:[blobA,blobB];
   const prompt = `You are the neutral judge for a MOGGED battle between two consenting adults. Two photos are attached: PHOTO 1 then PHOTO 2. Score each photo independently with the same rubric and the same standards. Do not let one photo's score depend on the other. Do not reward heavy filters, extreme lighting tricks or misleading angles: lower "photo" and quality for them and set eligible false if a filter clearly changes facial features.
@@ -57,14 +62,14 @@ Reply with ONLY one JSON object: {"photo1":${SINGLE_SHAPE},"photo2":${SINGLE_SHA
 };
 
 /* anti-catfish: is the new battle photo the same person as this player's earlier battle photo? (1:1 check, no identification) */
-M.samePerson = async (prevBlob, newBlob) => {
-  const r = await M.aiReady(); if(!r.ok) return {same:true};
+M.samePerson = (a, b) => cloudOr(() => cloudSame(a, b), () => M.localSamePerson(a, b));
+const cloudSame = async (prevBlob, newBlob) => {
   const out = await S.sample.json(`Two photos are attached. Both were submitted by the same MOGGED account for opt-in battles. Decide only whether they show the SAME real person (allow for different lighting, angle, haircut, facial hair, weight change, glasses). Do not identify who the person is, and do not mention ethnicity. Also flag if PHOTO 2 looks like a screenshot of a celebrity, a professional model shoot, an AI-generated face or a photo of a screen.
 Reply ONLY JSON: {"same":true|false,"confidence":"low|medium|high","fake":true|false,"reason":"short, neutral"}`, {images:[prevBlob, newBlob], modelTier:'default'});
   return {same: out?.same!==false || out?.confidence==='low', fake: !!out?.fake, reason:String(out?.reason||'')};
 };
-M.makePlan = async (analysis, goals, days=30) => {
-  const r = await M.aiReady(); if(!r.ok) throw new Error(r.why);
+M.makePlan = (analysis, goals, days=30) => cloudOr(() => cloudPlan(analysis, goals, days), () => M.localPlan(analysis, goals, days));
+const cloudPlan = async (analysis, goals, days) => {
   const focus = analysis ? Object.entries(analysis.categories||{}).sort((x,y)=>x[1].score-y[1].score).slice(0,4).map(([k,c])=>`${M.catName(k)}: ${c.improvements.join('; ')}`).join('\n') : 'No analysis yet.';
   const prompt = `Write a realistic, healthy ${days}-day glow-up plan for a MOGGED user.
 Goals: ${goals.join(', ')||'general glow-up'}.
@@ -76,7 +81,8 @@ Reply with ONLY JSON: {"title":"short title","weeks":[{"week":1,"theme":"short",
   return {title:String(out.title||`Your ${days}-day glow-up`), weeks:out.weeks.map(w=>({week:+w.week, theme:String(w.theme||''), tasks:(w.tasks||[]).map(String).slice(0,6)})), daily:(out.daily||[]).map(String).slice(0,5)};
 };
 
-M.compareProgress = async (blobOld, blobNew, days) => {
+M.compareProgress = (o, n, days) => cloudOr(() => cloudCompare(o, n, days), () => M.localCompare(o, n, days));
+const cloudCompare = async (blobOld, blobNew, days) => {
   const r = await M.aiReady(); if(!r.ok) throw new Error(r.why);
   const prompt = `Two progress photos of the same person, taken about ${days} days apart: PHOTO 1 is older, PHOTO 2 is newer. Describe visible changes in PRESENTATION only: skin clarity, grooming, hair, facial hair, lighting, posture, styling, apparent leanness where clearly visible. Do NOT claim bone structure or anatomy changed. Note when lighting or angle differences make comparison unreliable. Never mention ethnicity or health conditions. Reply with ONLY JSON: {"changes":["..."],"same":["..."],"reliability":"low|medium|high","reliabilityNote":"...","encouragement":"one sentence"}`;
   return S.sample.json(prompt, {images:[blobOld, blobNew], modelTier:'default'});

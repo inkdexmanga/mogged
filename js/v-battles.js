@@ -25,6 +25,7 @@ M.views.battles = (v, param) => {
   if(M.needCloud(v,'Mog Battles')) return;
   if(param){ const b = S.data.battles.find(x=>x.id===param); if(b){ detail(v,b); return; } }
   if(!me.adult){ v.innerHTML = M.head('Mog Battles','') + `<div class="empty"><b>Mog Battles are for adults only</b>You can still level up through challenges, Shorts and Community.</div>`; return; }
+  if(!S.sample && me.battleOptIn) M.loadFaceModel().catch(()=>{});
   if(!me.battleOptIn){ optIn(v); return; }
   const rk = M.rankOf(me.mmr||1000); const ends = M.seasonEnds(); const dl = Math.ceil((ends-Date.now())/864e5);
   const mine = S.data.battles.filter(b=>b.p1===S.uid||b.p2===S.uid||b.target===S.uid);

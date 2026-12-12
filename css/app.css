@@ -315,3 +315,9 @@ body.camopen{overflow:hidden}
 /* crews */
 .crewtag{display:inline-block;font-family:var(--fd);letter-spacing:1px;font-size:12px;line-height:1;padding:4px 6px;border-radius:6px;background:#2a0000;border:1px solid #FF3030;color:#fff;text-decoration:none;vertical-align:middle}
 .crewtag.big{font-size:18px;padding:6px 10px}
+/* FIRST PLAYER: gold, animated shine, crown */
+.t-first{display:inline-flex;align-items:center;gap:5px;font-family:'Orbitron','Anton',sans-serif;font-weight:900;font-size:12px;letter-spacing:.2em;padding:3px 10px 3px 8px;border-radius:7px;border:1px solid rgba(255,206,84,.8);
+  background:linear-gradient(100deg,#b8860b,#ffe9a3 22%,#ffc93c 40%,#fff6d5 50%,#d4a017 62%,#ffe9a3 80%,#b8860b) 0 0/260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+  box-shadow:0 0 14px rgba(255,201,60,.55),inset 0 0 10px rgba(255,201,60,.22);animation:sh 2.6s linear infinite;line-height:1.4;white-space:nowrap;text-shadow:none}
+.t-first b{font-family:serif;font-size:1.25em;letter-spacing:0;filter:drop-shadow(0 0 4px #ffc93c)}
+.t-first.big{font-size:22px;padding:6px 16px 6px 12px;border-radius:10px}

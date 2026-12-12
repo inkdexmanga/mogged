@@ -120,6 +120,7 @@ M.ITEMS = [
  {id:'t-grind',type:'title',name:'Main Character',rarity:'legendary',price:2000,lvl:10},
  {id:'t-season',type:'title',name:'Season Champion',rarity:'mythic',season:true},
  {id:'t-dev',type:'title',name:'DEVELOPER',rarity:'mythic',dev:true},
+ {id:'t-first',type:'title',name:'FIRST PLAYER',rarity:'mythic',granted:true},
  {id:'t-top10',type:'title',name:'Top 10 Mogger',rarity:'legendary',season:true},
  // invite rewards
  {id:'t-recruit',type:'title',name:'Recruiter',rarity:'epic',invite:3},
@@ -283,7 +284,7 @@ M.pickFile = (accept, capture) => new Promise(res=>{ const i=document.createElem
 M.av = (uid, sz=44) => { const p = uid===S.uid? S.me : M.P(uid); const fr = p?.equip?.frame||''; const img = p?.avatar ? `<img src="${M.blob(p.avatar)}" alt="">` : esc((p?.username||'?')[0].toUpperCase()); return `<span class="av ${esc(fr)}" style="--sz:${sz}px">${img}</span>`; };
 M.nm = (uid) => { const p = uid===S.uid? S.me : M.P(uid); return `<span class="${esc(p?.equip?.name||'')}" style="font-weight:800">${esc(p?.username||'Someone')}</span>${M.cmark?M.cmark(uid):''}`; };
 M.badges = (uid) => { const p = uid===S.uid? S.me : M.P(uid); return (p?.equip?.badges||[]).map(id=>{ const it=M.item(id); return it?`<span class="pill" title="${esc(it.name)}" style="color:${M.RARITY[it.rarity]};border:1px solid ${M.RARITY[it.rarity]}55">${esc(it.glyph||'')} ${esc(it.name)}</span>`:''; }).join(''); };
-M.title = uid => { const p = uid===S.uid? S.me : M.P(uid); const it = M.item(p?.equip?.title); if(it?.dev) return uid===S.devUid ? '<span class="t-dev" title="MOGGED developer">DEVELOPER</span>' : ''; return it? `<span class="small" style="color:${M.RARITY[it.rarity]};font-weight:700">${esc(it.name)}</span>`:''; };
+M.title = uid => { const p = uid===S.uid? S.me : M.P(uid); const it = M.item(p?.equip?.title); if(it?.dev) return uid===S.devUid ? '<span class="t-dev" title="MOGGED developer">DEVELOPER</span>' : ''; if(it?.granted) return (S.firstUids||[]).includes(uid) ? '<span class="t-first" title="One of the first MOGGED players"><b>♛</b>FIRST PLAYER</span>' : ''; return it? `<span class="small" style="color:${M.RARITY[it.rarity]};font-weight:700">${esc(it.name)}</span>`:''; };
 M.userLink = uid => `<a href="#user" data-user="${esc(uid)}" class="row" style="gap:10px;flex-wrap:nowrap">${M.av(uid,36)}<span class="col" style="gap:0">${M.nm(uid)}${M.title(uid)}</span></a>`;
 document.addEventListener('click', e => { const a=e.target.closest('[data-user]'); if(a){ e.preventDefault(); M.go('user', a.dataset.user); } });
 

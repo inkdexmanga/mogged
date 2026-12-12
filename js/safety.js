@@ -92,4 +92,17 @@ M.removeContent = async (kind, id) => {
   const col = COLL[kind]; if(!col || !id) return M.toast('Open the post to remove it.');
   try{ await M.doc(col + '/' + id).delete(); M.toast('Removed', 'ok'); }catch(e){ M.toast('Couldn\'t remove it: ' + esc(e.message||'')); }
 };
+
+/* ---------- FIRST PLAYER title (owner gives it; only shows for people on the owner's list) ---------- */
+M.giveFirst = async uid => {
+  if(!M.isOwner() || uid === S.uid) return;
+  const has = (S.firstUids||[]).includes(uid), uids = has ? S.firstUids.filter(u => u !== uid) : [...(S.firstUids||[]), uid];
+  await M.write(() => M.doc('verified/first').set({uids, at:Date.now()}), 'update the title');
+  if(!has){
+    const p = M.P(uid), inv = p.inventory || [];
+    await M.write(() => M.doc('profiles/' + uid).update({inventory: inv.includes('t-first') ? inv : [...inv, 't-first'], equip: {...(p.equip||{}), title:'t-first'}}), 'give the title');
+    M.notify(uid, 'You got the ♛ FIRST PLAYER title from the developer. It\'s equipped on your profile.', 'customize');
+  }
+  S.firstUids = uids; M.toast(has ? `Took back the title from @${esc(M.name(uid))}` : `@${esc(M.name(uid))} now has ♛ FIRST PLAYER`, 'ok'); M.render();
+};
 }

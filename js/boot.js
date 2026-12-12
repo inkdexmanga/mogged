@@ -75,7 +75,7 @@ function attach(local){
   sub(M.col('reviews').limit(1000), l=>S.data.reviews=l, 'reviews');
   sub(M.col('posts').orderBy('at','desc').limit(300), l=>S.data.posts=l, 'posts');
   sub(M.col('comments').orderBy('at','desc').limit(1000), l=>S.data.comments=l, 'comments');
-  sub(M.col('verified').limit(500), l=>{ S.data.verified=l; S.devUid = l.find(x=>x.id==='dev')?.uid || null; }, 'profiles');
+  sub(M.col('verified').limit(500), l=>{ S.data.verified=l; S.devUid = l.find(x=>x.id==='dev')?.uid || null; S.firstUids = l.find(x=>x.id==='first')?.uids || []; }, 'profiles');
   sub(M.col('wall').orderBy('at','desc').limit(400), l=>S.data.wall=l, 'wall');
   if(!local){ let cleaned=false; sub(M.col('stories').where('at','>',Date.now()-864e5*2).limit(400), l=>{ S.stories=l; if(!cleaned && S.ready){ cleaned=true; M.cleanStories?.(); } }, 'stories'); }
   sub(M.col('limited').limit(50), l=>{ S.limited = Object.fromEntries(l.map(x=>[x.id,x])); }, 'trades');

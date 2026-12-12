@@ -352,3 +352,33 @@ body.camopen{overflow:hidden}
 .crprev{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:14px}.crp{border-radius:50%;border:2px solid #333;background:#000}
 .crp:nth-of-type(1){width:80px;height:80px}.crp:nth-of-type(2){width:44px;height:44px}.crp:nth-of-type(3){width:26px;height:26px}
 input[type=range]{accent-color:#FF3030}
+/* profile song */
+.songchip{display:inline-flex;align-items:center;gap:8px;max-width:100%;margin-top:10px;padding:5px 12px 5px 5px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#fff;cursor:pointer;font:inherit;font-size:13px}
+.songchip img{width:26px;height:26px;border-radius:50%;object-fit:cover}.songchip.on img{animation:sgspin 6s linear infinite}
+.songchip .sgt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;color:#ddd}.songchip .sgt b{color:#fff}
+.songchip .sgi{display:inline-flex;align-items:flex-end;gap:2px;height:14px;font-size:11px;color:#FF3030}
+.songchip .sgi i{width:3px;background:#FF3030;border-radius:2px;animation:sgbar .9s ease-in-out infinite}.songchip .sgi i:nth-child(2){animation-delay:.2s}.songchip .sgi i:nth-child(3){animation-delay:.45s}
+.songchip.add{padding-left:12px;border-style:dashed;color:#bbb}.songchip.on{border-color:#FF303088;box-shadow:0 0 18px rgba(255,48,48,.25)}
+@keyframes sgbar{0%,100%{height:4px}50%{height:14px}}@keyframes sgspin{to{transform:rotate(360deg)}}
+.sglist{max-height:min(52vh,460px);overflow:auto}.sgrow{gap:10px}.ell{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sgplay{position:relative;width:46px;height:46px;flex:0 0 46px;border-radius:8px;overflow:hidden;border:0;padding:0;background:#222;cursor:pointer;color:#fff}
+.sgplay img{width:100%;height:100%;object-fit:cover}.sgplay span{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.35);font-size:14px}.sgplay.on span{background:rgba(255,48,48,.55)}.sgplay.on span::before{content:'❚❚';font-size:12px}.sgplay.on span{font-size:0}
+.sgtrim{display:flex;gap:14px;align-items:center;margin-top:12px}.sgtrim img{width:84px;height:84px;border-radius:12px;object-fit:cover}
+.sgwave{position:relative;display:flex;align-items:center;gap:2px;height:64px;padding:0 2px;background:#0d0d0d;border-radius:10px;overflow:hidden}.sgwave i{flex:1;background:#444;border-radius:2px}
+.sgwin{position:absolute;top:0;bottom:0;border:2px solid #FF3030;border-radius:10px;background:rgba(255,48,48,.16);pointer-events:none;transition:left .15s}
+.sghead{position:absolute;top:0;bottom:0;width:2px;background:#fff;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.songchip.on img,.songchip .sgi i{animation:none}}
+/* highlights */
+.hlrow{display:flex;gap:14px;overflow-x:auto;padding:14px 2px 6px;scrollbar-width:none}.hlrow::-webkit-scrollbar{display:none}
+.hlb{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;color:#ddd;cursor:pointer;font:inherit;width:76px;flex:0 0 76px}
+.hlb b{font-size:12px;font-weight:600;max-width:76px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hlc{width:68px;height:68px;border-radius:50%;padding:3px;border:2px solid #3a3a3a;overflow:hidden;display:block;background:#000}
+.hlc img,.hlc>span{width:100%;height:100%;border-radius:50%;object-fit:cover}.hlc.new{display:grid;place-items:center;font-size:30px;color:#bbb;border-style:dashed}
+.hlb:hover .hlc{border-color:#FF3030}
+.hlpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px}
+.hlit{position:relative;aspect-ratio:9/16;border-radius:10px;overflow:hidden;border:2px solid #2a2a2a;background:#111;padding:0;cursor:pointer}
+.hlit img{width:100%;height:100%;object-fit:cover}.hlit .hltxt{display:grid;place-items:center;width:100%;height:100%;font-size:10px;padding:4px;color:#fff}
+.hlit i{position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;background:#0009;border:1px solid #fff8;color:transparent;font-style:normal;font-size:12px;display:grid;place-items:center}
+.hlit.on{border-color:#FF3030}.hlit.on i{background:#FF3030;color:#fff;border-color:#FF3030}
+.hlit.cov{border-color:#fff}.hlit em{position:absolute;left:0;right:0;bottom:0;background:#000b;color:#fff;font-size:10px;font-style:normal;padding:2px}
+.hlx{position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#000c;color:#fff;font-size:11px;display:grid;place-items:center}

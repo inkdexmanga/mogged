@@ -63,16 +63,17 @@ M.newStory = () => {
 };
 
 /* viewer: tap right/left, hold to pause, swipe through people */
-M.viewStories = startUid => {
-  const g = byUser(); let users = Object.keys(g).filter(u=>u===S.uid || M.isFollowing(u) || u===S.devUid || u===startUid);
+M.viewStories = (startUid, opts) => {
+  const H = opts && opts.list;
+  const g = H ? {[startUid]: opts.list} : byUser(); let users = H ? [startUid] : Object.keys(g).filter(u=>u===S.uid || M.isFollowing(u) || u===S.devUid || u===startUid);
   if(!g[startUid]) return M.toast('No story right now');
   let ui = users.indexOf(startUid), si = 0;
-  { const seen = new Set(seenDoc()); const first = g[startUid].findIndex(s=>!seen.has(s.id)); si = first>=0 ? first : 0; }
+  if(!H){ const seen = new Set(seenDoc()); const first = g[startUid].findIndex(s=>!seen.has(s.id)); si = first>=0 ? first : 0; }
   let layer = M.$('#story'); if(!layer){ layer = document.createElement('div'); layer.id='story'; document.body.appendChild(layer); }
   layer.hidden = false; document.body.style.overflow='hidden';
   let start = 0, elapsed = 0, paused = false, raf = 0;
-  const close = () => { cancelAnimationFrame(raf); layer.hidden = true; layer.innerHTML=''; document.body.style.overflow=''; document.removeEventListener('keydown', key); M.render(); };
-  const markSeen = s => { const ids = seenDoc(); if(ids.includes(s.id)) return; M.myCol().doc('storyseen').set({kind:'storyseen', ids:[...ids, s.id].slice(-400)}).catch(()=>{}); if(s.uid!==S.uid) M.addViewRaw('st-'+s.id); };
+  const close = () => { opts?.onClose && opts.onClose(); cancelAnimationFrame(raf); layer.hidden = true; layer.innerHTML=''; document.body.style.overflow=''; document.removeEventListener('keydown', key); M.render(); };
+  const markSeen = s => { if(H) return; const ids = seenDoc(); if(ids.includes(s.id)) return; M.myCol().doc('storyseen').set({kind:'storyseen', ids:[...ids, s.id].slice(-400)}).catch(()=>{}); if(s.uid!==S.uid) M.addViewRaw('st-'+s.id); };
   const next = () => { const list = g[users[ui]]; if(si < list.length-1){ si++; show(); } else if(ui < users.length-1){ ui++; si=0; show(); } else close(); };
   const prev = () => { if(si>0){ si--; show(); } else if(ui>0){ ui--; si=g[users[ui]].length-1; show(); } else { elapsed=0; start=performance.now(); } };
   const key = e => { if(e.key==='Escape') close(); if(e.key==='ArrowRight') next(); if(e.key==='ArrowLeft') prev(); };
@@ -80,17 +81,17 @@ M.viewStories = startUid => {
   const tick = t => { if(!paused){ elapsed = t - start; const bar = layer.querySelector('.stbars i.cur b'); if(bar) bar.style.width = Math.min(100, elapsed/DUR*100)+'%'; if(elapsed >= DUR){ next(); return; } } else start = t - elapsed; raf = requestAnimationFrame(tick); };
   const show = () => {
     cancelAnimationFrame(raf);
-    const uid = users[ui], list = g[uid], s = list[si]; const mine = uid===S.uid;
+    const uid = users[ui], list = g[uid], s = list[si]; const mine = uid===S.uid && !H;
     markSeen(s);
     const viewers = mine ? S.views.filter(v=>v.id!==S.uid && (v.ids||[]).includes('st-'+s.id)).map(v=>v.id) : [];
     const canReply = !mine && M.canDM && !M.canDM(uid);
     layer.innerHTML = `<div class="stframe">
       <div class="stbars">${list.map((x,i)=>`<i class="${i===si?'cur':''}"><b style="width:${i<si?100:0}%"></b></i>`).join('')}</div>
-      <div class="sthead">${M.av(uid,34)}<div style="flex:1"><b>${esc(M.name(uid))}</b>${M.cmark?M.cmark(uid):''} <span class="small" style="color:#ddd">${M.ago(s.at)}</span></div><button class="shic" id="sx" aria-label="Close">${M.ic('x')}</button></div>
+      <div class="sthead">${M.av(uid,34)}<div style="flex:1"><b>${esc(M.name(uid))}</b>${M.cmark?M.cmark(uid):''} <span class="small" style="color:#ddd">${H?esc(opts.title):M.ago(s.at)}</span></div><button class="shic" id="sx" aria-label="Close">${M.ic('x')}</button></div>
       <div class="stbody ${s.kind==='text'?esc(s.bg||'sg-red'):''}">${s.img?`<img src="${M.blob(s.img)}" alt="">`:`<div class="sttext">${esc(s.text)}</div>`}</div>
       ${s.img&&s.text?`<div class="stcap">${esc(s.text)}</div>`:''}
       <div class="stzone l"></div><div class="stzone r"></div>
-      <div class="stfoot">${mine? `<button class="btn sm" id="vw">${M.ic('eye')} ${viewers.length} viewer${viewers.length===1?'':'s'}</button><button class="btn sm ghost" id="del" style="margin-left:auto">${M.ic('trash')} Delete</button>`
+      <div class="stfoot">${H ? (uid===S.uid?`<button class="btn sm" id="hle" style="margin-left:auto">Edit highlight</button>`:`<button class="btn sm ghost" id="rep" style="margin-left:auto">${M.ic('flag')}</button>`) : mine? `<button class="btn sm" id="hla">${M.ic('plus')} Highlight</button><button class="btn sm" id="vw">${M.ic('eye')} ${viewers.length} viewer${viewers.length===1?'':'s'}</button><button class="btn sm ghost" id="del" style="margin-left:auto">${M.ic('trash')} Delete</button>`
         : canReply? `<input type="text" id="rp" maxlength="300" placeholder="Reply to ${esc(M.name(uid))}…" style="flex:1;background:#0008;border-color:#fff5"><button class="btn sm" id="lk" aria-label="Like">${M.ic('heart', M.liked('st-'+s.id))}</button><button class="btn p sm" id="rs">Send</button>`
         : `<button class="btn sm" id="lk" aria-label="Like" style="margin-left:auto">${M.ic('heart', M.liked('st-'+s.id))}</button><button class="btn sm ghost" id="rep">${M.ic('flag')}</button>`}</div></div>`;
     const fr = layer.querySelector('.stframe');
@@ -99,15 +100,21 @@ M.viewStories = startUid => {
     fr.onpointerdown = e => { if(!e.target.closest('input,button')) paused = true; }; fr.onpointerup = fr.onpointerleave = () => { if(!layer.querySelector('#rp:focus')) paused = false; };
     const rp = layer.querySelector('#rp'); if(rp){ rp.onfocus = () => paused = true; rp.onblur = () => paused = false; }
     layer.querySelector('#lk')&&(layer.querySelector('#lk').onclick = async () => { await M.toggleLike('st-'+s.id, uid); layer.querySelector('#lk').innerHTML = M.ic('heart', !M.liked('st-'+s.id)); if(!M.liked('st-'+s.id)) M.notify(uid, `${S.me.username} liked your story`, 'home'); });
-    layer.querySelector('#rep')&&(layer.querySelector('#rep').onclick = () => { paused = true; M.report('st', s.id, uid); });
+    layer.querySelector('#rep')&&(layer.querySelector('#rep').onclick = () => { paused = true; if(H) M.report('u', uid, uid); else M.report('st', s.id, uid); });
+    layer.querySelector('#hle')&&(layer.querySelector('#hle').onclick = () => { close(); M.editHighlight(opts.hid); });
+    layer.querySelector('#hla')&&(layer.querySelector('#hla').onclick = () => { paused = true; const hs = (S.me.hl||[]).filter(h=>h.items?.length); if(!hs.length){ close(); return M.editHighlight(null, s.id); }
+      const b = M.modal(`<div class="row between"><h2 style="margin:0">Add to highlight</h2><button class="btn sm" data-close>Close</button></div><div class="list" style="margin-top:12px">${hs.map(h=>`<button class="li" data-ah="${esc(h.id)}" style="text-align:left;cursor:pointer"><b style="flex:1">${esc(h.name)}</b><span class="small muted">${h.items.length}</span></button>`).join('')}<button class="li" data-ah="" style="cursor:pointer"><b>+ New highlight</b></button></div>`);
+      b.querySelectorAll('[data-ah]').forEach(x => x.onclick = async () => { const id = x.dataset.ah; if(!id){ close(); return M.editHighlight(null, s.id); }
+        const next = (S.me.hl||[]).map(h => h.id!==id || h.items.some(i=>i.sid===s.id) ? h : {...h, items:[...h.items, {sid:s.id, img:s.img||'', text:s.text||'', bg:s.bg||'', kind:s.kind, at:s.at}].slice(0,30)});
+        await M.saveMe({hl: next}); M.close(); M.toast('Added to highlight','ok'); paused = false; }); });
     layer.querySelector('#rs')&&(layer.querySelector('#rs').onclick = async () => { const t = rp.value.trim(); if(!t) return; paused = true; await M.sendDM(uid, `Replied to your story: ${t}`).then(()=>{ M.toast('Reply sent','ok'); rp.value=''; }).catch(e=>M.toast(esc(e.message||'Couldn\'t send'))); paused = false; });
     layer.querySelector('#vw')&&(layer.querySelector('#vw').onclick = () => { paused = true; const box = M.modal(`<div class="row between"><h2 style="margin:0">Viewers</h2><button class="btn sm" data-close>Close</button></div><div class="list" style="margin-top:12px">${viewers.length? viewers.map(id=>`<div class="li">${M.av(id,36)}<span style="flex:1">${M.nm(id)}</span>${S.likes.some(l=>l.t==='st-'+s.id&&l.u===id)?`<span class="red">${M.ic('heart',1)}</span>`:''}</div>`).join('') : '<div class="empty">No views yet</div>'}</div>`); box.addEventListener('click', e=>{ if(e.target.closest('[data-close]')) paused=false; }); });
-    layer.querySelector('#del')&&(layer.querySelector('#del').onclick = async () => { paused = true; if(!await M.ask('Delete this story?','It\'s removed right away.','Delete')){ paused=false; return; } await M.doc('stories/'+s.id).delete().catch(()=>{}); M.unupload(s.img); list.splice(si,1); if(!list.length) return close(); si = Math.min(si, list.length-1); show(); });
+    layer.querySelector('#del')&&(layer.querySelector('#del').onclick = async () => { paused = true; if(!await M.ask('Delete this story?','It\'s removed right away.','Delete')){ paused=false; return; } await M.doc('stories/'+s.id).delete().catch(()=>{}); if(!(M.hlProtects && M.hlProtects(s.img))) M.unupload(s.img); list.splice(si,1); if(!list.length) return close(); si = Math.min(si, list.length-1); show(); });
     elapsed = 0; start = performance.now(); paused = false; raf = requestAnimationFrame(tick);
   };
   show();
 };
 
 /* tidy up my own expired stories */
-M.cleanStories = () => { for(const s of S.stories.filter(s=>s.uid===S.uid && Date.now()-s.at > DAY)){ M.doc('stories/'+s.id).delete().catch(()=>{}); M.unupload(s.img); } };
+M.cleanStories = () => { for(const s of S.stories.filter(s=>s.uid===S.uid && Date.now()-s.at > DAY)){ M.doc('stories/'+s.id).delete().catch(()=>{}); if(!(M.hlProtects && M.hlProtects(s.img))) M.unupload(s.img); } };
 }

@@ -10,6 +10,7 @@ function profileView(v, uid){
   const me = uid===S.uid; const p = me? S.me : M.P(uid);
   if(!p?.username){ v.innerHTML = `<div class="empty"><b>Profile not found</b></div>`; return; }
   const priv = !me && p.privacy?.profile==='private' && !M.isFollowing(uid);
+  S.profUid = uid; S.profPriv = priv;
   const lv = M.levelOf(p.xp||0), rk = M.rankOf(p.mmr||1000);
   const vids = S.data.videos.filter(x=>x.uid===uid && (me || x.vis!=='followers' || M.isFollowing(uid)));
   const battles = S.data.battles.filter(b=>b.status==='done' && (b.p1===uid||b.p2===uid));
@@ -45,12 +46,14 @@ function profileView(v, uid){
       <div class="pstats">${stat(M.int(wall.length+vids.length),'posts')}${stat(M.int(M.followers(uid)),'followers','followers')}${stat(M.int(M.followingCount(uid)),'following','following')}</div>
     </div>
     <div style="margin-top:12px"><div style="font-size:20px">${M.nm(uid)} ${M.crewTag?M.crewTag(uid):''}</div>${M.title(uid)}<div class="row" style="margin-top:6px">${M.badges(uid)}</div>
-      ${p.bio&&!priv?`<p style="margin:8px 0 0;max-width:640px;white-space:pre-wrap">${esc(p.bio)}</p>`:''}</div>
+      ${p.bio&&!priv?`<p style="margin:8px 0 0;max-width:640px;white-space:pre-wrap">${esc(p.bio)}</p>`:''}
+      ${!priv&&M.songChip?(M.songChip(uid,p)||(me&&!S.local?'<button class="songchip add" id="addsong"><span class="sgi">♪</span><span class="sgt">Add a profile song</span></button>':'')):''}</div>
     <div class="pbtns">${me? `<button class="btn" id="edit">Edit profile</button><button class="btn" id="shp">Share profile</button>${!S.local?`<button class="btn" id="ast" aria-label="Add story" style="flex:0 0 44px;padding:0">${M.ic('plus')}</button>`:''}`
        : `<button class="btn ${M.isFollowing(uid)?'':'p'}" id="fol">${M.isFollowing(uid)?'Following':'Follow'}</button>${!S.local?'<button class="btn" id="dmb">Message</button>':''}<button class="btn" id="more" aria-label="More" style="flex:0 0 44px;padding:0">⋯</button>`}</div>
     ${priv?'':`<div class="row" style="margin-top:14px;gap:6px">${[['Lv '+lv.level],[rk.n],[(p.wins||0)+'W '+(p.losses||0)+'L'],[M.fmtViews(M.viewsOf(uid))+' views'],[M.int(likesRecv)+' likes'],...(me?[[M.int(p.coins)+' coins']]:[])].map(([t])=>`<span class="pill">${esc(t)}</span>`).join('')}</div>
       <div style="margin-top:10px;max-width:420px"><div class="bar"><i style="width:${lv.pct}%"></i></div><div class="small muted" style="margin-top:4px">${lv.into}/${lv.need} XP to level ${lv.level+1}</div></div>`}
   </section>
+  ${!priv&&M.highlightsRow?M.highlightsRow(uid,p,me):''}
   ${priv? `<div class="empty" style="margin-top:16px"><b>This account is private</b>Follow to see their posts, shorts and battles.</div>` : `
   <div class="ptabs">${tabs.map(([k,l])=>`<button class="${PR.tab===k?'on':''}" data-t="${k}">${esc(l)}</button>`).join('')}</div>${tab}`}`;
   v.querySelector('#np')&&(v.querySelector('#np').onclick=()=>{ const b=v.querySelector('#npbox'); b.hidden=!b.hidden; if(!b.hidden) b.querySelector('textarea').focus(); });
@@ -60,6 +63,7 @@ function profileView(v, uid){
     const box=M.modal(`<div class="row between"><h2 style="margin:0">${k==='followers'?'Followers':'Following'}</h2><button class="btn sm" data-close>Close</button></div><div class="list" style="margin-top:12px">${ids.filter(id=>M.P(id).username||id===S.uid).map(id=>`<div class="li"><a href="#user" data-user="${esc(id)}" data-close style="flex:1">${M.userLink(id)}</a>${id!==S.uid&&!S.local?`<button class="btn sm ${M.isFollowing(id)?'':'p'}" data-f="${esc(id)}">${M.isFollowing(id)?'Following':'Follow'}</button>`:''}</div>`).join('')||'<div class="empty">Nobody yet</div>'}</div>`);
     box.querySelectorAll('[data-f]').forEach(x=>x.onclick=async()=>{ await M.toggleFollow(x.dataset.f); x.textContent = M.isFollowing(x.dataset.f)?'Follow':'Following'; x.classList.toggle('p'); }); });
   v.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{PR.tab=b.dataset.t;M.render();});
+  M.bindProfileExtras && M.bindProfileExtras(v, uid, me);
   v.querySelectorAll('[data-vid]').forEach(a=>a.onclick=e=>{ e.preventDefault(); M.go('shorts', a.dataset.vid); });
   v.querySelectorAll('[data-pp]').forEach(b=>b.onclick=()=>M.productModal(b.dataset.pp));
   v.querySelector('#edit')&&(v.querySelector('#edit').onclick=()=>editProfile());
@@ -78,11 +82,15 @@ M.views.user = (v, uid) => profileView(v, uid || S.uid);
 function editProfile(keep){
   const box = M.modal(`<div class="row between"><h2>Edit profile</h2><button class="btn sm" data-close>Close</button></div>
    <div class="row" style="gap:16px;margin-bottom:12px">${M.av(S.uid,80)}<button class="btn" id="av">${M.ic('upload')} New picture</button>${S.me.avatar?'<button class="btn ghost" id="avx">Remove</button>':''}</div>
+   <div class="li" style="margin-bottom:12px"><span style="font-size:20px">♪</span><span style="flex:1;min-width:0"><b>Profile song</b><br><span class="small muted ell">${S.me.song?esc(S.me.song.t+' · '+S.me.song.a):'Plays when people open your profile'}</span></span><button class="btn sm" id="sgset">${S.me.song?'Change':'Add song'}</button>${S.me.song?'<button class="btn sm ghost" id="sgrm">Remove</button>':''}</div>
    <label class="f">Username<input type="text" id="un" maxlength="18" value="${esc(S.me.username)}"></label>
    <label class="f" style="margin-top:10px">Bio<textarea id="bio" maxlength="160">${esc(S.me.bio||'')}</textarea></label>
    <p class="small red" id="em"></p><div class="row" style="justify-content:flex-end"><button class="btn p" id="sv">Save</button></div>`);
   let blob=null;
   if(keep){ box.querySelector('#un').value = keep.un; box.querySelector('#bio').value = keep.bio; }
+  const kv = () => ({un: box.querySelector('#un').value, bio: box.querySelector('#bio').value});
+  box.querySelector('#sgset').onclick = async () => { const k = kv(); await M.setProfileSong(); M.render(); editProfile(k); };
+  box.querySelector('#sgrm') && (box.querySelector('#sgrm').onclick = async () => { const k = kv(); M.stopProfileSong && M.stopProfileSong(); await M.saveMe({song:null}); M.toast('Profile song removed'); M.render(); editProfile(k); });
   box.querySelector('#av').onclick = async () => {
     const k = {un: box.querySelector('#un').value, bio: box.querySelector('#bio').value};
     const b = await M.pickAvatar(); if(!b) return editProfile(k);
@@ -159,6 +167,7 @@ M.views.settings = v => {
      : `${M.SA?`<p><b>Logged in${M.SA_email?' as '+esc(M.SA_email):''}.</b> Your data syncs on every device where you log in.</p><div class="row" style="margin-bottom:10px"><button class="btn" id="sapw">Change password</button><button class="btn ghost" id="saout">Log out</button></div>`:'<p><b>Signed in.</b> Your MOGGED account is your claude.ai login, so your data syncs on every device where you sign in. No separate password to remember or leak.</p>'}
        ${M.deviceSave()&&!M.deviceSave().migrated?'<div class="row"><button class="btn p" id="mig">Move my device save into my account</button></div><p class="small muted">Found progress saved in this browser from before you signed in.</p>':''}`}
      <div class="row" style="margin-top:10px"><button class="btn ghost sm" id="rules">Read the rules and agreements</button></div></section>
+   <section class="card"><div class="row between"><div><b>Profile songs</b><div class="small muted">Play people's profile songs automatically when you open their profile.</div></div><button class="btn sm" id="sgauto">${(()=>{try{return localStorage.getItem('mogged.songAuto')!=='off'}catch(e){return true}})()?'On':'Off'}</button></div></section>
    <section class="card"><div class="row between"><div><b>Feedback</b><div class="small muted">Report a bug or suggest an idea. It goes straight to the developer.</div></div><button class="btn p sm" data-feedback>Send feedback</button></div></section>
    ${M.isOwner&&M.isOwner()?'<section class="card"><div class="row between"><div><b>Owner stats</b><div class="small muted">Players, activity, feedback and storage.</div></div><a class="btn sm" href="#stats">Open</a></div></section>':''}
    <section class="card" id="pushset">${M.pushSettings?M.pushSettings():''}</section>
@@ -207,3 +216,5 @@ M.views.settings = v => {
   });
 };
 }
+
+document.addEventListener('click', e => { const b = e.target.closest('#sgauto'); if(!b) return; let on = true; try{ on = localStorage.getItem('mogged.songAuto') !== 'off'; localStorage.setItem('mogged.songAuto', on ? 'off' : 'on'); }catch(err){} b.textContent = on ? 'Off' : 'On'; if(on && M.stopProfileSong) M.stopProfileSong(); });

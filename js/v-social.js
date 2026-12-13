@@ -36,11 +36,11 @@ function profileView(v, uid){
   if(PR.tab==='achievements') tab = `<div class="grid g3">${M.ACH.map(a=>{ const has=(p.achievements||[]).includes(a.id); return `<div class="card" style="${has?'border-color:#FF303088':'opacity:.45'}"><div class="row between"><b>${esc(a.n)}</b>${has?`<span class="red">${M.ic('trophy')}</span>`:M.ic('lock')}</div><div class="small muted">${esc(a.d)}</div></div>`; }).join('')}</div>`;
   if(PR.tab==='favorites') tab = favs.length? `<div class="list">${favs.map(f=>`<button class="li" data-pp="${esc(f.id)}" style="cursor:pointer;text-align:left">${f.img?`<img src="${M.blob(f.img)}" style="width:48px;height:48px;object-fit:cover;border-radius:8px" alt="">`:''}<span style="flex:1"><b>${esc(f.name)}</b><br><span class="small muted">${esc(f.brand)}</span></span></button>`).join('')}</div>` : '<div class="empty"><b>No saved products yet</b></div>';
   if(PR.tab==='progress' && me){ const ps=S.priv.filter(x=>x.kind==='progress').sort((a,b)=>b.at-a.at); tab = `<p class="small muted">Only you can see this.</p>`+(ps.length?`<div class="pgrid">${ps.map(x=>`<span><img src="${M.blob(x.photo)}" alt=""></span>`).join('')}</div>`:'<div class="empty"><b>No progress photos</b></div>'); }
-  const bg = p.equip?.bg || 'bg-dark';
+  const bgx = M.bgOf(p);
   const hasStory = (S.stories||[]).some(s=>s.uid===uid && Date.now()-s.at<864e5 && (s.vis!=='followers'||me||M.isFollowing(uid)));
   const stat = (n,l,k) => `<button class="pstat" ${k?`data-fl="${k}"`:''}><b>${n}</b><span>${l}</span></button>`;
   v.innerHTML = `
-  <section class="card ${esc(bg)}" style="padding:clamp(16px,3vw,28px)">
+  <section class="card ${bgx.cls}" style="padding:clamp(16px,3vw,28px);${bgx.style}">
     <div class="phead">
       ${hasStory?`<button class="stb" data-story="${esc(uid)}" style="width:auto"><span class="ring"><span>${M.av(uid,96)}</span></span></button>`:`<span>${M.av(uid,96)}</span>`}
       <div class="pstats">${stat(M.int(wall.length+vids.length),'posts')}${stat(M.int(M.followers(uid)),'followers','followers')}${stat(M.int(M.followingCount(uid)),'following','following')}</div>
@@ -124,13 +124,14 @@ M.views.customize = v => {
   const types = [['frame','Frames'],['bg','Backgrounds'],['name','Name effects'],['badge','Badges'],['title','Titles']];
   const items = M.ITEMS.filter(i=>i.type===CU.tab);
   const preview = i => i.type==='frame' ? `<span class="av ${i.id}" style="--sz:76px">${S.me.avatar?`<img src="${M.blob(S.me.avatar)}" alt="">`:esc(S.me.username[0].toUpperCase())}</span>`
+    : i.custom ? (S.me.bgImg?.img ? `<div class="bg-custom" style="width:100%;height:76px;border-radius:12px;${M.bgOf({equip:{bg:'bg-custom'},bgImg:S.me.bgImg}).style}"></div>` : `<div class="bgc-empty">🖼️<span>Your photo here</span></div>`)
     : i.type==='bg' ? `<div class="${i.id}" style="width:100%;height:76px;border-radius:12px"></div>`
     : i.type==='name' ? `<span class="${i.id}" style="font-weight:800;font-size:22px">${esc(S.me.username)}</span>`
     : i.type==='badge' ? `<span class="pill" style="font-size:14px;color:${M.RARITY[i.rarity]};border:1px solid ${M.RARITY[i.rarity]}">${esc(i.glyph)} ${esc(i.name)}</span>`
     : i.dev ? '<span class="t-dev big">DEVELOPER</span>' : i.granted ? '<span class="t-first big"><b>♛</b>FIRST PLAYER</span>' : `<span style="color:${M.RARITY[i.rarity]};font-weight:800;font-size:18px">${esc(i.name)}</span>`;
   const isEq = i => i.type==='badge' ? (eq.badges||[]).includes(i.id) : eq[i.type]===i.id;
   v.innerHTML = M.head('Customization', 'Spend Mog coins on cosmetics. Everything you buy stays unlocked for good.', `<span class="coin" style="font-size:22px">${M.int(S.me.coins)}</span>`) + `
-  <div class="card" style="margin-bottom:16px;padding:0;overflow:hidden"><div class="${esc(eq.bg||'bg-dark')}" style="padding:20px;display:flex;gap:16px;align-items:center">${M.av(S.uid,72)}<div><div style="font-size:24px">${M.nm(S.uid)}</div>${M.title(S.uid)}<div class="row" style="margin-top:6px">${M.badges(S.uid)}</div></div></div></div>
+  <div class="card" style="margin-bottom:16px;padding:0;overflow:hidden"><div class="${M.bgOf(S.me).cls}" style="padding:20px;display:flex;gap:16px;align-items:center;${M.bgOf(S.me).style}">${M.av(S.uid,72)}<div><div style="font-size:24px">${M.nm(S.uid)}</div>${M.title(S.uid)}<div class="row" style="margin-top:6px">${M.badges(S.uid)}</div></div></div></div>
   <div class="tabs" style="margin-bottom:14px">${types.map(([k,l])=>`<button class="chip ${CU.tab===k?'on':''}" data-t="${k}">${l}</button>`).join('')}</div>
   <div class="row small muted" style="margin-bottom:12px">${Object.entries(M.RARITY).map(([r,c])=>`<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${c}"></span> ${r[0].toUpperCase()+r.slice(1)}</span>`).join('')}</div>
   <div class="grid g4">${items.map(i=>{ const own=inv.has(i.id); const lock = !own && (i.dev || i.granted || (i.lvl && lvl<i.lvl) || i.season || i.ach || i.invite || i.streak || i.tourney || (i.limited && (S.limited[i.id]?.sold||0)>=i.limited));
@@ -138,9 +139,11 @@ M.views.customize = v => {
     return `<div class="card" style="border-color:${M.RARITY[i.rarity]}66;display:flex;flex-direction:column;gap:10px;${lock?'opacity:.6':''}">
       <div class="row between"><span class="small" style="color:${M.RARITY[i.rarity]};font-weight:800">${i.limited?'Limited · ':''}${i.rarity[0].toUpperCase()+i.rarity.slice(1)}</span>${own?`<span class="pill ok">Owned${M.serial(S.uid,i.id)?' #'+M.serial(S.uid,i.id):''}</span>`:i.limited?`<span class="pill">${i.limited-(S.limited[i.id]?.sold||0)} left</span>`:''}</div>
       <div style="min-height:80px;display:grid;place-items:center">${preview(i)}</div><b>${esc(i.name)}</b>
-      ${own? `<button class="btn sm ${isEq(i)?'':'p'}" data-eq="${i.id}">${isEq(i)?'Unequip':'Equip'}</button>` : lock? `<span class="small muted">${M.ic('lock')} ${esc(how)}</span>` : `<button class="btn sm" data-buy="${i.id}" ${(S.me.coins||0)<i.price?'disabled':''}><span class="coin">${M.int(i.price)}</span></button>`}</div>`; }).join('')}</div>
+      ${own && i.custom ? `<div class="row" style="gap:6px"><button class="btn sm p" data-bgset style="flex:1">${S.me.bgImg?.img?'Change photo':'Choose photo'}</button>${S.me.bgImg?.img?`<button class="btn sm" data-eq="${i.id}" style="flex:1">${isEq(i)?'Unequip':'Equip'}</button>`:''}</div>`
+      : own? `<button class="btn sm ${isEq(i)?'':'p'}" data-eq="${i.id}">${isEq(i)?'Unequip':'Equip'}</button>` : lock? `<span class="small muted">${M.ic('lock')} ${esc(how)}</span>` : `<button class="btn sm" data-buy="${i.id}" ${(S.me.coins||0)<i.price?'disabled':''}><span class="coin">${M.int(i.price)}</span></button>`}</div>`; }).join('')}</div>
   <p class="small muted" style="margin-top:16px">Want something someone else has? <a href="#trading" class="red">Trade for it</a>. Coins come from battles, daily challenges, achievements, level-ups, seasons and helpful posts. They can't be bought or cashed out.</p>`;
   v.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{CU.tab=b.dataset.t;M.render();});
+  v.querySelector('[data-bgset]') && (v.querySelector('[data-bgset]').onclick = () => M.setCustomBg());
   v.querySelectorAll('[data-buy]').forEach(b=>b.onclick=async()=>{ const i=M.item(b.dataset.buy); if(!await M.ask(`Buy ${i.name}?`,`${M.int(i.price)} coins. It stays unlocked forever${i.limited?' and gets a serial number':''}.`,'Buy')) return; M.buyItem(i); });
   v.querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{ const i=M.item(b.dataset.eq); const e={...(S.me.equip||{})};
     if(i.type==='badge'){ const bs=e.badges||[]; if(bs.includes(i.id)) e.badges=bs.filter(x=>x!==i.id); else { if(bs.length>=3) return M.toast('You can show up to 3 badges'); e.badges=[...bs,i.id]; } }

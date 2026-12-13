@@ -101,6 +101,7 @@ M.ITEMS = [
  {id:'bg-space',type:'bg',name:'Deep space',rarity:'epic',price:900},
  {id:'bg-pulse',type:'bg',name:'Animated pulse',rarity:'legendary',price:2200,lvl:10},
  {id:'bg-season',type:'bg',name:'Season podium',rarity:'mythic',season:true},
+ {id:'bg-custom',type:'bg',name:'Your own photo',rarity:'legendary',price:3000,custom:true},
  // name effects
  {id:'nm-grad',type:'name',name:'Red gradient',rarity:'rare',price:350},
  {id:'nm-chrome',type:'name',name:'Chrome text',rarity:'epic',price:800},

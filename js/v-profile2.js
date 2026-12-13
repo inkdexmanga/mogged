@@ -218,3 +218,55 @@ M.bindProfileExtras = (v, uid, me) => {
 // keep M.render's song handling after every route change
 const r0 = M.render; M.render = (...a) => { const out = r0(...a); try{ M.songAfterRender(); }catch(e){} return out; };
 }
+
+/* =================== custom background photo (bought with coins) =================== */
+{
+const S = M.S, esc = M.esc;
+const clampN = (v, a, b, d) => { v = +v; return isFinite(v) ? Math.max(a, Math.min(b, v)) : d; };
+M.bgOf = p => {
+  const id = p?.equip?.bg || 'bg-dark', b = p?.bgImg;
+  if(id === 'bg-custom' && b?.img && /^[\w\-./]+$/.test(b.img) && !b.img.includes('..')){
+    const x = clampN(b.x,0,100,50), y = clampN(b.y,0,100,50), z = clampN(b.z,1,3,1), d = clampN(b.dim,0,.8,.35);
+    return {cls:'bg-custom', style:`--bgi:url('${M.blob(b.img)}');--bgx:${x}%;--bgy:${y}%;--bgz:${z};--bgd:${d};`};
+  }
+  return {cls: esc(id === 'bg-custom' ? 'bg-dark' : id), style:''};
+};
+M.setCustomBg = async () => {
+  if(S.local) return M.toast('Sign in to use a custom background.');
+  if(!(S.me.inventory||[]).includes('bg-custom')) return M.toast('Unlock "Your own photo" in Customize first.');
+  const f = await new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*,.heic,.heif'; i.onchange = () => res(i.files[0]||null); i.addEventListener('cancel', () => res(null)); i.click(); });
+  if(!f) return;
+  const wait = M.modal(`<div style="text-align:center;padding:30px"><div class="spin"></div><p class="muted">Getting your photo ready…</p></div>`);
+  let blob; try{ blob = await M.downscale(f, 1600, .86); }catch(e){ M.close(); return M.toast(esc(e.message)); }
+  if(!wait.isConnected) return;
+  const url = URL.createObjectURL(blob);
+  let x = 50, y = 50, z = 1, dim = .35;
+  const box = M.modal(`<div class="row between"><h2 style="margin:0">Adjust your background</h2><button class="btn sm" id="bgx">Cancel</button></div>
+    <p class="small muted" style="margin:4px 0 12px">It's sized to fit automatically. Drag to move it, and check how it looks on a phone and a computer.</p>
+    <div class="bgprev"><div class="bgp tall" data-drag></div><div class="bgp wide" data-drag></div></div>
+    <label class="f" style="margin-top:12px">Zoom<input type="range" id="bgz" min="100" max="300" value="100"></label>
+    <label class="f" style="margin-top:8px">Darken (so your name stays readable)<input type="range" id="bgd" min="0" max="80" value="35"></label>
+    <p class="small red" id="bgm" style="margin:8px 0 0"></p>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn p" id="bgok">Save background</button></div>`, true);
+  const paint = () => box.querySelectorAll('.bgp').forEach(p => { p.style.cssText = `--bgi:url('${url}');--bgx:${x}%;--bgy:${y}%;--bgz:${z};--bgd:${dim};`;
+    p.innerHTML = `<span class="bgpc">${M.av(S.uid, p.classList.contains('tall')?44:38)}<b>${esc(S.me.username)}</b></span>`; });
+  paint();
+  box.querySelectorAll('[data-drag]').forEach(el => { el.classList.add('bg-custom'); let st = null;
+    el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); st = {px:e.clientX, py:e.clientY, x, y}; });
+    el.addEventListener('pointermove', e => { if(!st) return; const r = el.getBoundingClientRect();
+      x = Math.max(0, Math.min(100, st.x - (e.clientX - st.px) / r.width * 100 / z)); y = Math.max(0, Math.min(100, st.y - (e.clientY - st.py) / r.height * 100 / z)); paint(); });
+    const end = () => st = null; el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); });
+  box.querySelector('#bgz').oninput = e => { z = e.target.value/100; paint(); };
+  box.querySelector('#bgd').oninput = e => { dim = e.target.value/100; paint(); };
+  box.querySelector('#bgx').onclick = () => { URL.revokeObjectURL(url); M.close(); };
+  box.querySelector('#bgok').onclick = async () => {
+    const btn = box.querySelector('#bgok'), m = box.querySelector('#bgm'); btn.disabled = true; m.className = 'small muted'; m.textContent = 'Checking and saving…';
+    try{
+      const id = await M.upload(blob); const old = S.me.bgImg?.img;
+      await M.saveMe({bgImg:{img:id, x:Math.round(x), y:Math.round(y), z:Math.round(z*100)/100, dim:Math.round(dim*100)/100}, equip:{...(S.me.equip||{}), bg:'bg-custom'}});
+      if(old && old !== id) M.unupload(old);
+      URL.revokeObjectURL(url); M.close(); M.toast('Background saved and equipped', 'ok'); M.render();
+    }catch(e){ btn.disabled = false; m.className = 'small red'; m.textContent = e.message || 'Couldn\'t save that photo.'; }
+  };
+};
+}

@@ -111,9 +111,9 @@ M.views.home = v => {
   const myB = S.data.battles.filter(b=>(b.p1===S.uid||b.p2===S.uid)).slice(0,4);
   const pending = S.data.battles.filter(b=>b.status==='challenge' && b.target===S.uid).length;
   const vids = S.data.videos.filter(x=>!M.hidden('v',x.id)&&!M.blocked(x.uid)&&x.vis!=='followers'&&(x.uid===S.uid||M.visible(x.uid,'videos'))&&(x.uid===S.uid||M.isFollowing(x.uid)||M.inAudience(x))).map(x=>({x,r:M.reach(x)})).sort((a,b)=>(b.r.tier==='featured')-(a.r.tier==='featured') || b.r.eng-a.r.eng || b.x.at-a.x.at).slice(0,6).map(o=>o.x);
-  const bg = me.equip?.bg || 'bg-dark';
+  const bgx = M.bgOf(me);
   v.innerHTML = `${M.storyBar()}${M.onlineBar?M.onlineBar():''}
-  <section class="card glow ${esc(bg)}" style="padding:clamp(16px,3vw,26px)">
+  <section class="card glow ${bgx.cls}" style="padding:clamp(16px,3vw,26px);${bgx.style}">
     <div class="homehero">${M.av(S.uid,64)}
       <div style="flex:1;min-width:0"><div class="small muted">Welcome back</div><div style="font-size:22px;line-height:1.1">${M.nm(S.uid)}</div>
         <div class="chips"><span class="pill">Lv ${lv.level}</span><span class="pill">${esc(rk.n)}</span>${me.loginStreak?`<span class="pill">🔥 ${me.loginStreak}-day streak</span>`:''}<span class="pill coin">${M.int(me.coins)}</span></div></div></div>

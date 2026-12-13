@@ -412,8 +412,10 @@ input[type=range]{accent-color:#FF3030}
 body{background:radial-gradient(1100px 520px at 50% -260px,rgba(255,48,48,.13),transparent 70%) fixed,#000}
 #view.enter{animation:pgin .28s cubic-bezier(.2,.8,.2,1) both}@keyframes pgin{from{opacity:0;transform:translateY(10px)}}
 h1{letter-spacing:.015em;background:linear-gradient(180deg,#fff 55%,#c9c9c9);-webkit-background-clip:text;background-clip:text;color:transparent}
-.card{background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.012)) ,var(--s2);border-color:rgba(255,255,255,.075);border-radius:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 14px 34px -22px rgba(0,0,0,.95)}
-.card.glow{background:linear-gradient(155deg,rgba(255,48,48,.18),rgba(255,48,48,.03) 42%,rgba(255,255,255,.01)),var(--s2);border-color:rgba(255,48,48,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 20px 50px -30px rgba(255,48,48,.9)}
+.card:not([class*="bg-"]){background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.012)) ,var(--s2)}
+.card{border-color:rgba(255,255,255,.075);border-radius:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 14px 34px -22px rgba(0,0,0,.95)}
+.card.glow:not([class*="bg-"]){background:linear-gradient(155deg,rgba(255,48,48,.18),rgba(255,48,48,.03) 42%,rgba(255,255,255,.01)),var(--s2)}
+.card.glow{border-color:rgba(255,48,48,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 20px 50px -30px rgba(255,48,48,.9)}
 .li{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01)),var(--s2);border-color:rgba(255,255,255,.07)}
 .btn{background:linear-gradient(180deg,#1f1f1f,#161616);border-color:rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
 .btn:hover{background:linear-gradient(180deg,#262626,#1b1b1b)}
@@ -454,3 +456,13 @@ input:focus,select:focus,textarea:focus{border-color:rgba(255,48,48,.7);box-shad
   .subnav{overflow-x:auto}.subnav a{flex:1 0 auto;padding:8px 10px;font-size:13px}
 }
 @media(max-width:420px){.subnav a svg{display:none}}
+
+/* custom background photo */
+.bg-custom{position:relative;overflow:hidden;isolation:isolate;background:#000}
+.bg-custom::before{content:"";position:absolute;inset:0;z-index:-2;background:var(--bgi) var(--bgx,50%) var(--bgy,50%)/cover no-repeat;transform:scale(var(--bgz,1));transform-origin:var(--bgx,50%) var(--bgy,50%)}
+.bg-custom::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,calc(var(--bgd,.35)*.6)),rgba(0,0,0,calc(var(--bgd,.35) + .25)))}
+.bgprev{display:grid;grid-template-columns:2fr 5fr;gap:10px;align-items:start}
+.bgp{border-radius:16px;border:1px solid rgba(255,255,255,.12);cursor:grab;touch-action:none;user-select:none;display:flex;align-items:flex-end;padding:10px}
+.bgp:active{cursor:grabbing}.bgp.tall{aspect-ratio:3/4}.bgp.wide{aspect-ratio:16/7}
+.bgpc{display:flex;align-items:center;gap:8px;font-size:13px}
+.bgc-empty{width:100%;height:76px;border-radius:12px;border:1px dashed rgba(255,255,255,.25);display:grid;place-items:center;font-size:22px;line-height:1;color:#bbb}.bgc-empty span{font-size:11px;font-weight:700}

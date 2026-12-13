@@ -281,7 +281,8 @@ M.fetchBlob = async id => { if(S.local){ const b = await M.localAssets.get(id); 
 M.pickFile = (accept, capture) => new Promise(res=>{ const i=document.createElement('input'); i.type='file'; i.accept=accept; if(capture) i.setAttribute('capture','user'); i.onchange=()=>res(i.files[0]||null); i.click(); });
 
 /* ---------- avatar + name rendering ---------- */
-M.av = (uid, sz=44) => { const p = uid===S.uid? S.me : M.P(uid); const fr = p?.equip?.frame||''; const img = p?.avatar ? `<img src="${M.blob(p.avatar)}" alt="">` : esc((p?.username||'?')[0].toUpperCase()); return `<span class="av ${esc(fr)}" style="--sz:${sz}px">${img}</span>`; };
+const hueOf = s => { let h = 0; for(const ch of String(s||'')) h = (h*31 + ch.charCodeAt(0)) % 360; return h; };
+M.av = (uid, sz=44) => { const p = uid===S.uid? S.me : M.P(uid); const fr = p?.equip?.frame||''; const img = p?.avatar ? `<img src="${M.blob(p.avatar)}" alt="">` : esc((p?.username||'?')[0].toUpperCase()); return `<span class="av ${esc(fr)} ${p?.avatar?'':'noimg'}" style="--sz:${sz}px;--h:${hueOf(p?.username||uid)}">${img}</span>`; };
 M.nm = (uid) => { const p = uid===S.uid? S.me : M.P(uid); return `<span class="${esc(p?.equip?.name||'')}" style="font-weight:800">${esc(p?.username||'Someone')}</span>${M.cmark?M.cmark(uid):''}`; };
 M.badges = (uid) => { const p = uid===S.uid? S.me : M.P(uid); return (p?.equip?.badges||[]).map(id=>{ const it=M.item(id); return it?`<span class="pill" title="${esc(it.name)}" style="color:${M.RARITY[it.rarity]};border:1px solid ${M.RARITY[it.rarity]}55">${esc(it.glyph||'')} ${esc(it.name)}</span>`:''; }).join(''); };
 M.title = uid => { const p = uid===S.uid? S.me : M.P(uid); const it = M.item(p?.equip?.title); if(it?.dev) return uid===S.devUid ? '<span class="t-dev" title="MOGGED developer">DEVELOPER</span>' : ''; if(it?.granted) return ((S.firstUids||[]).includes(uid) || (uid===S.devUid && S.devUid)) ? '<span class="t-first" title="One of the first MOGGED players"><b>♛</b>FIRST PLAYER</span>' : ''; return it? `<span class="small" style="color:${M.RARITY[it.rarity]};font-weight:700">${esc(it.name)}</span>`:''; };
@@ -307,6 +308,7 @@ M.render = () => {
   const grp = M.groupOf(S.route);
   M.$$('#sidenav a, #bottom a').forEach(a=>a.classList.toggle('on', a.dataset.g ? a.dataset.g===grp?.id : a.dataset.r===S.route));
   document.body.dataset.route = S.route;
+  if(S.lastRoute !== S.route){ S.lastRoute = S.route; const vv = M.$('#view'); if(vv){ vv.classList.remove('enter'); void vv.offsetWidth; vv.classList.add('enter'); } }
   if(S.cleanup){ try{S.cleanup();}catch(e){} S.cleanup=null; }
   const v = M.$('#view'); v.scrollTop=0;
   if(!S.ready) return;

@@ -20,7 +20,8 @@ const authView = (mode='login', note='') => new Promise(res => {
   let ref = '', vs = ''; try{ ref = (new URLSearchParams(location.search).get('ref') || localStorage.getItem('mogged.ref') || '').replace(/[^A-Za-z0-9_]/g,'').slice(0,18); vs = (new URLSearchParams(location.search).get('vs') || localStorage.getItem('mogged.vs') || '').replace(/[^A-Za-z0-9_]/g,'').slice(0,18); }catch(e){}
   if((ref || vs) && mode==='login' && !note) mode = 'signup';
   const draw = () => {
-    v.innerHTML = `<div style="max-width:440px;margin:5vh auto 0"><div class="boot-logo" style="text-align:center">MOGGED<span>.</span></div><p class="muted" style="text-align:center;margin-bottom:${ref?10:20}px">Rate. Improve. Compete. Mog.</p>
+    const land = mode!=='reset';
+    const authCard = `<div class="authbox" id="join"><div class="boot-logo" style="text-align:center">MOGGED<span>.</span></div><p class="muted" style="text-align:center;margin-bottom:${ref?10:20}px">Rate. Improve. Compete. Mog.</p>
      ${vs?`<div class="note ok" style="margin-bottom:14px;text-align:center;border-color:#FF3030">⚔️ <b>@${esc(vs)}</b> challenged you to a Mog Battle. Join free to accept, plus <span class="coin">100</span> bonus coins.</div>`:ref?`<div class="note ok" style="margin-bottom:14px;text-align:center"><b>@${esc(ref)}</b> invited you. Join now for <span class="coin">100</span> bonus coins.</div>`:''}
      ${mode!=='reset'?`<button class="gsbtn" data-guestscan><span>📸</span><span><b>Try a free face scan</b><small>No account needed · 10 seconds</small></span><span>›</span></button>`:''}
      <div class="card glow">
@@ -34,23 +35,44 @@ const authView = (mode='login', note='') => new Promise(res => {
       <div class="row between small" style="margin-top:12px">${mode==='login'?'<button class="btn ghost sm" data-m="reset">Forgot password?</button>':'<button class="btn ghost sm" data-m="login">Back to log in</button>'}<button class="btn ghost sm" id="adev">Use without an account</button></div>
      </div>
      <p class="small muted" style="text-align:center;margin-top:14px">By continuing you agree to the MOGGED rules shown when you join.</p></div>
-     ${mode!=='reset'?`<div class="landing">
-       <h2>Glow up. Get rated. Mog everyone.</h2>
-       <p class="muted">Free, no download, works on any phone or laptop.</p>
-       <div class="ltiles">${[
-         ['eye','AI face scan','478-point face scan with 12 scores, run on your own device.'],
-         ['battles','Mog Battles','Ranked 1v1s against real people, judged fairly by the AI.'],
-         ['workouts','Your glow-up blueprint','Hair for every texture (waves, locs, afros, braids), skin, jaw, body.'],
-         ['glowup','Weekly check-ins','Same angles every week, so you can see your progress.'],
-         ['shorts','Shorts & stories','Post your glow-up and blow up on the feed.'],
-         ['creator','Levels, seasons & drops','XP, coins, limited cosmetics, trading and a creator program.']
-       ].map(([i,t,d])=>`<div class="ltile"><span class="red">${M.ic?M.ic(i):''}</span><b>${t}</b><span class="small muted">${d}</span></div>`).join('')}</div>
-       <button class="btn p" id="lcta" style="width:100%;margin-top:16px">${mode==='signup'?'Create my free account':'Join MOGGED free'}</button>
-       <div class="lguides"><span class="small muted">Free guides:</span>${M.GUIDES.map(([u,t])=>`<a href="/${u}/">${t}</a>`).join('')}</div>
-     </div>`:''}`;
+`;
+    v.innerHTML = !land ? `<div style="max-width:440px;margin:5vh auto 0">${authCard}` : `
+    <div class="lp">
+      <nav class="lpnav"><span class="boot-logo" style="font-size:30px">MOGGED<span>.</span></span><span style="flex:1"></span><a href="#join" class="btn sm ghost" data-lpjoin="login">Log in</a><a href="#join" class="btn sm p" data-lpjoin="signup">Join free</a></nav>
+      <section class="lphero">
+        <div class="lphtext">
+          ${vs?`<a href="#join" class="lpinvite" data-lpjoin="signup">⚔️ <b>@${esc(vs)}</b> challenged you to a Mog Battle. Join to accept →</a>`:ref?`<a href="#join" class="lpinvite" data-lpjoin="signup">👋 <b>@${esc(ref)}</b> invited you. Join for 100 bonus coins →</a>`:''}
+          <span class="lpeyebrow">FREE · NO DOWNLOAD · ANY PHONE</span>
+          <h1 class="lph1">Find out if you <em>mog.</em><br>Then level up.</h1>
+          <p class="lpsub">AI face scan, a glow-up plan built for your face and hair type, and ranked 1v1 Mog Battles. All in your browser.</p>
+          <div class="lpcta"><button class="btn p lpbig" data-guestscan>📸 Try a free face scan</button><a href="#join" class="btn lpbig" data-lpjoin="signup">Create free account</a></div>
+          <div class="lptrust"><span>🔒 Photos analyzed on your device</span><span>⚡ 10-second scan</span><span>🆓 Free forever</span></div>
+        </div>
+        <div class="lpphone"><div class="lpframe"><video src="img/promo.mp4" poster="img/promo-poster.jpg" autoplay muted loop playsinline></video></div><div class="lpglow"></div></div>
+      </section>
+      <section class="lpwrap" id="joinwrap">${authCard}</section>
+      ${[
+        ['analysis','AI FACE SCAN','478 points. 12 scores. 10 seconds.','Get your mog score, face shape and a breakdown of jawline, eyes, skin, symmetry and more, plus what\'s actually changeable.'],
+        ['blueprint','YOUR BLUEPRINT','A plan for your face and your hair.','Hairstyles for every texture, from straight to 4C: waves, locs, fades, braids, afros. Plus skin routines, workouts and what to ask your barber.'],
+        ['battle','MOG BATTLES','Settle it. 1v1.','Challenge your friends or get matched with real players. The AI judges 6 categories, winners climb the monthly season.'],
+        ['checkins','GLOW-UP TRACKER','Watch yourself change.','Weekly check-in photos, lined up automatically, turned into a glow-up video you can post anywhere.'],
+        ['profile','YOUR PROFILE','Make it yours.','Profile songs, highlights, custom backgrounds, rare frames and titles. Shorts, stories, DMs and crews.']
+      ].map(([img,k,h,d],i)=>`<section class="lpfeat ${i%2?'rev':''}"><div class="lpshot"><img src="img/shot-${img}.webp" alt="${h}" loading="lazy" width="390" height="799"></div><div class="lpftext"><span class="lpeyebrow">${k}</span><h2>${h}</h2><p>${d}</p></div></section>`).join('')}
+      <section class="lpsteps"><h2>How it works</h2><div class="lpsgrid">${[['1','Scan','Take a selfie. Get your score and face shape in seconds.'],['2','Plan','Answer 14 quick questions. Get a plan built for you.'],['3','Mog','Track your glow-up, post it, and battle your friends.']].map(([n,t,d])=>`<div><b class="lpn">${n}</b><h3>${t}</h3><p class="muted">${d}</p></div>`).join('')}</div></section>
+      <section class="lpfaq"><h2>Questions</h2>${[
+        ['Is it really free?','Yes. No ads, no paywall, no download. Coins for cosmetics are earned by playing.'],
+        ['Is my photo uploaded?','Face scoring runs on your own device. Your scan photo is only saved if you choose to keep it, and check-in photos are private.'],
+        ['Can I use it if I\'m under 18?','Yes, for glow-up plans, workouts, check-ins, Shorts and the community. Face scores and Mog Battles are 18+ only.'],
+        ['Does it work on iPhone?','Yes. It runs in Safari, Chrome or any browser. Add it to your home screen and it works like an app.']
+      ].map(([q,a])=>`<details><summary>${q}</summary><p class="muted">${a}</p></details>`).join('')}</section>
+      <section class="lpfinal"><h2>Ready to find out?</h2><div class="lpcta" style="justify-content:center"><button class="btn p lpbig" data-guestscan>📸 Free face scan</button><a href="#join" class="btn lpbig" data-lpjoin="signup">Join free</a></div>
+        <div class="lguides"><span class="small muted">Free guides:</span>${M.GUIDES.map(([u,t])=>`<a href="/${u}/">${t}</a>`).join('')}</div>
+        <div class="lpsocial"><a href="https://www.instagram.com/moggedapp/" target="_blank" rel="noopener">Instagram @moggedapp</a></div></section>
+    </div>`;
     v.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{ mode=b.dataset.m; note=''; draw(); });
-    M.authSignup = () => { mode='signup'; note=''; draw(); window.scrollTo({top:0,behavior:'smooth'}); setTimeout(()=>v.querySelector('#ae')?.focus(),300); };
-    v.querySelector('#lcta')&&(v.querySelector('#lcta').onclick=()=>{ mode='signup'; note=''; draw(); window.scrollTo({top:0,behavior:'smooth'}); setTimeout(()=>v.querySelector('#ae')?.focus(),300); });
+    M.authSignup = () => { mode='signup'; note=''; draw(); requestAnimationFrame(()=>{ v.querySelector('#join')?.scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>v.querySelector('#ae')?.focus({preventScroll:true}),450); }); };
+    const toJoin = m => { mode=m; note=''; draw(); requestAnimationFrame(()=>{ const j=v.querySelector('#join'); j&&j.scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>v.querySelector('#ae')?.focus({preventScroll:true}),450); }); };
+    v.querySelectorAll('[data-lpjoin]').forEach(a=>a.onclick=e=>{ e.preventDefault(); toJoin(a.dataset.lpjoin); });
     v.querySelector('#adev').onclick = () => { window.MOGGED_DEVICE = true; resolve(null); };
     const go = async () => {
       const email = v.querySelector('#ae').value.trim(), pw = v.querySelector('#ap')?.value || '', m = v.querySelector('#am'), b = v.querySelector('#ago');

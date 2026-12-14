@@ -296,7 +296,7 @@ M.GROUPS = [
   {id:'home', n:'Home', ic:'home', r:[['home','Home']]},
   {id:'glow', n:'Glow-Up', ic:'glowup', r:[['glowup','Tracker','glowup'],['analysis','Face scan','analysis'],['workouts','Workouts','workouts']]},
   {id:'battle', n:'Battles', ic:'battles', r:[['battles','Play','battles'],['arena','Vote','eye'],['leaderboards','Rankings','leaderboards']]},
-  {id:'social', n:'Social', ic:'shorts', r:[['shorts','Shorts','shorts'],['community','Community','chat'],['crews','Crews','profile'],['shop','Shop','shop']]},
+  {id:'social', n:'Social', ic:'shorts', r:[['shorts','Shorts','shorts'],['polls','This or That','battles'],['community','Community','chat'],['crews','Crews','profile'],['shop','Shop',0,1]]},
   {id:'me', n:'Me', ic:'profile', r:[['profile','Profile','profile'],['settings','Settings','settings'],['more','More','plus'],['customize','Customize',0,1],['trading','Trading',0,1],['creator','Creator',0,1],['stats','Stats',0,1]]}];
 M.groupOf = r => M.GROUPS.find(g=>g.r.some(x=>x[0]===r));
 M.NAV = M.GROUPS.flatMap(g=>g.r);

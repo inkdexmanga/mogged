@@ -102,7 +102,7 @@ M.views.home = v => {
   M.claimInvites && setTimeout(M.claimInvites, 400);
   { const pc = M.pendingCrew && M.pendingCrew(); if(pc && !S.local){ setTimeout(()=>M.go('crews', pc), 300); } }
   if(M.pendingVs && M.pendingVs() && !S.local) setTimeout(()=>M.resolveVs(), 300);
-  S.live = ['profiles','battles','videos','priv','notes','wall','likes','stories'];
+  S.live = ['profiles','battles','videos','priv','notes','wall','likes','stories','polls','pvotes'];
   const me = S.me, lv = M.levelOf(me.xp||0), rk = M.rankOf(me.mmr||1000);
   const ends = M.seasonEnds(); const daysLeft = Math.ceil((ends-Date.now())/864e5);
   const set = M.dailySet(), d = M.daily();
@@ -128,6 +128,7 @@ M.views.home = v => {
   </div>
 
   ${M.suggestCard?M.suggestCard():''}
+  ${M.pollPeek?M.pollPeek():''}
   ${(()=>{ // only ONE nudge at a time, most important first
     const due = M.ciDue?.()?.due;
     const list = [due && (S.me.startDone || M.checkins?.().length) ? M.ciBanner() : '', M.startCard(), M.recapCard(), M.pushCard?M.pushCard():'', M.installCard?M.installCard():'', M.challengeCard?M.challengeCard():'', M.inviteCard?M.inviteCard():''].filter(h=>h && h.trim());

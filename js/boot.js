@@ -5,7 +5,8 @@ M.paintNav();
 const msg = t => { const e=M.$('#bootmsg'); if(e) e.textContent=t; };
 const fail = (title, body) => { M.$('#view').innerHTML = `<div class="boot"><div class="boot-logo">MOGGED<span>.</span></div><h2>${M.esc(title)}</h2><p class="muted" style="max-width:520px">${M.esc(body)}</p></div>`; };
 
-S.data = {battles:[], videos:[], products:[], reviews:[], posts:[], comments:[], verified:[], wall:[], trades:[]};
+S.data = {battles:[], videos:[], products:[], reviews:[], posts:[], comments:[], verified:[], wall:[], trades:[], tentries:[], votes:[], polls:[], pvotes:[], crews:[]};
+Object.assign(S, {follows:S.follows||[], likes:S.likes||[], flags:S.flags||[], bans:S.bans||[], notes:S.notes||[], stories:S.stories||[], views:S.views||{}, dms:S.dms||[], limited:S.limited||{}});
 let rt = null;
 M.changed = kind => {
   if(!S.ready) return;
@@ -57,26 +58,31 @@ function attach(local){
   M.col('profiles').limit(1000).onSnapshot(snap => {
     const map = {}; snap.docs.forEach(d=>map[d.id]=d.data()); S.profiles = map;
     if(map[S.uid]) S.me = map[S.uid];
-    if(!snap.metadata.fromCache && !gotMe){ gotMe = true; clearTimeout(slow); ready(); }
+    // saved copy from last visit: draw the app right away; side effects wait for the live data
+    if(snap.metadata.fromCache && !gotMe && !S.ready && S.me?.username){ S.ready = true; S.warm = true; M.paintChrome(); M.render(); }
+    if(!snap.metadata.fromCache && !gotMe){ gotMe = true; clearTimeout(slow); S.warm = false; ready(); }
     M.changed('profiles');
   }, e => { clearTimeout(slow); fail('Couldn\'t load MOGGED', 'The database didn\'t answer. Reload the page to try again.'); });
   M.myCol().limit(1000).onSnapshot(snap => { S.priv = snap.docs.map(d=>({id:d.id,...d.data()})); M.changed('priv'); }, e=>console.warn(e));
   sub(M.col('follows').limit(1000), l=>S.follows=l, 'follows');
-  sub(M.col('likes').limit(1000), l=>S.likes=l, 'likes');
   sub(M.col('flags').limit(1000), l=>S.flags=l, 'flags');
   sub(M.col('bans').limit(1000), l=>S.bans=l, 'bans');
-  sub(M.col('tentries').limit(2000), l=>S.data.tentries=l, 'tentries');
-  sub(M.col('votes').limit(4000), l=>S.data.votes=l, 'votes');
   sub(M.col('polls').orderBy('at','desc').limit(300), l=>S.data.polls=l, 'polls');
-  sub(M.col('pollvotes').limit(5000), l=>S.data.pvotes=l, 'pvotes');
   sub(M.col('crews').limit(1000), l=>S.data.crews=l, 'crews');
+  // bigger feeds start a moment later so your profile and Home load first
+  setTimeout(()=>{
+    sub(M.col('likes').limit(1000), l=>S.likes=l, 'likes');
+    sub(M.col('tentries').limit(2000), l=>S.data.tentries=l, 'tentries');
+    sub(M.col('votes').limit(4000), l=>S.data.votes=l, 'votes');
+    sub(M.col('pollvotes').limit(5000), l=>S.data.pvotes=l, 'pvotes');
+    sub(M.col('products').orderBy('at','desc').limit(500), l=>S.data.products=l, 'products');
+    sub(M.col('reviews').limit(1000), l=>S.data.reviews=l, 'reviews');
+    sub(M.col('comments').orderBy('at','desc').limit(1000), l=>S.data.comments=l, 'comments');
+  }, local?0:700);
   sub(M.col('notifications').where('to','==',S.uid).limit(200), l=>S.notes=l, 'notes');
   sub(M.col('battles').orderBy('at','desc').limit(500), l=>S.data.battles=l, 'battles');
   sub(M.col('videos').orderBy('at','desc').limit(300), l=>S.data.videos=l, 'videos');
-  sub(M.col('products').orderBy('at','desc').limit(500), l=>S.data.products=l, 'products');
-  sub(M.col('reviews').limit(1000), l=>S.data.reviews=l, 'reviews');
   sub(M.col('posts').orderBy('at','desc').limit(300), l=>S.data.posts=l, 'posts');
-  sub(M.col('comments').orderBy('at','desc').limit(1000), l=>S.data.comments=l, 'comments');
   sub(M.col('verified').limit(500), l=>{ S.data.verified=l; S.devUid = l.find(x=>x.id==='dev')?.uid || null; S.firstUids = l.find(x=>x.id==='first')?.uids || []; }, 'profiles');
   sub(M.col('wall').orderBy('at','desc').limit(400), l=>S.data.wall=l, 'wall');
   if(!local){ let cleaned=false; sub(M.col('stories').where('at','>',Date.now()-864e5*2).limit(400), l=>{ S.stories=l; if(!cleaned && S.ready){ cleaned=true; M.cleanStories?.(); } }, 'stories'); }
@@ -95,7 +101,7 @@ function attach(local){
 function ready(){
   S.ready = true;
   if(!S.local){ const beat = () => { if(S.me?.username && document.visibilityState==='visible' && Date.now()-(S.me.lastSeen||0) > 110e3) M.saveMe({lastSeen:Date.now()}); }; setTimeout(beat, 3000); setInterval(beat, 120e3); document.addEventListener('visibilitychange', beat); }
-  if(S.me?.username){ rollover(); if(!S.me.agreedAt) setTimeout(()=>M.showRules(true), 400); if(!S.local) setTimeout(()=>M.dmReady?.().catch(()=>{}), 2500); if(!S.local) M.checkPush?.().then(()=>{}); }
+  if(S.me?.username){ rollover(); M.weekRollover?.(); if(!S.local) M.crewChatSub?.(); if(!S.me.agreedAt) setTimeout(()=>M.showRules(true), 400); if(!S.local) setTimeout(()=>M.dmReady?.().catch(()=>{}), 2500); if(!S.local) M.checkPush?.().then(()=>{}); }
   M.paintChrome();
   M.render();
   setTimeout(()=>{ if(S.me?.username){ M.checkAch(); M.claimBattles?.(); M.settleTrades?.(); } }, 1500);

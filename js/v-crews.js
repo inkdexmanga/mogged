@@ -81,7 +81,7 @@ async function joinCrew(c){
   if(c.leader !== S.uid) M.notify(c.leader, `${S.me.username} joined your crew`, 'crews');
 }
 M.views.crews = (v, param) => {
-  S.live = ['crews','profiles'];
+  S.live = ['crews','profiles']; M.crewChatSub?.();
   if(M.needCloud(v, 'Crews')) return;
   const all = crews().map(c => ({c, score:M.crewScore(c), n:M.crewMembers(c).length})).filter(x => x.n > 0).sort((a,b) => b.score - a.score);
   const mine = M.crewOf(S.uid), id = param || CR.open || mine?.id; CR.open = null;
@@ -94,8 +94,9 @@ M.views.crews = (v, param) => {
         <div class="stat" style="text-align:right"><b>${rank?'#'+rank:'—'}</b><span>crew rank</span></div></div>
         <div class="row" style="margin-top:12px;gap:18px"><div class="stat"><b>${M.int(M.crewScore(show))}</b><span>crew score</span></div><div class="stat"><b>${mem.length}/${CREW_MAX}</b><span>members</span></div><div class="stat"><b>${mem.reduce((s,u)=>s+(M.P(u).sWins||0),0)}</b><span>season wins</span></div></div>
         <div class="row" style="margin-top:14px">${mine?.id===show.id ? `<button class="btn" data-cshare="${esc(link)}">${M.ic('share')} Invite to crew</button>${lead?'':'<button class="btn ghost" id="leave">Leave crew</button>'}` : !mine ? `<button class="btn p" id="join">Join crew</button>` : ''}</div></section>
-      <div class="sec"><h2>Members</h2></div><div class="list">${mem.map((u,i) => `<div class="li"><b style="width:22px">${i+1}</b>${M.av(u,40)}<div style="flex:1">${M.userLink(u)}${u===show.leader?' <span class="pill red">Leader</span>':''}<div class="small muted">${M.P(u).sWins||0} wins · ${M.int(M.P(u).mmr||1000)} rating · Lv ${M.levelOf(M.P(u).xp||0).level}</div></div>${lead&&u!==S.uid?`<button class="btn sm ghost" data-kick="${esc(u)}">Remove</button>`:''}</div>`).join('')}</div>
-      <p class="small muted" style="margin-top:12px">Crew score = members' season wins ×10 + rating above 1000 + XP/100. Win battles together to climb.</p>`;
+      <div class="sec"><h2>Members</h2></div><div class="list">${mem.map((u,i) => `<div class="li"><b style="width:22px">${i+1}</b><div style="flex:1">${M.userLink(u)}${u===show.leader?' <span class="pill red">Leader</span>':''}<div class="small muted">${M.P(u).sWins||0} wins · ${M.int(M.P(u).mmr||1000)} rating · Lv ${M.levelOf(M.P(u).xp||0).level}</div></div>${lead&&u!==S.uid?`<button class="btn sm ghost" data-kick="${esc(u)}">Remove</button>`:''}</div>`).join('')}</div>
+      <p class="small muted" style="margin-top:12px">Crew score = members' season wins ×10 + rating above 1000 + XP/100. Win battles together to climb.</p>${M.crewChatHTML?M.crewChatHTML(show):''}`;
+    M.crewChatWire?.(v, show);
     v.querySelector('#bk').onclick = () => { CR.open = null; M.go('crews', 'all'); };
     v.querySelector('#join') && (v.querySelector('#join').onclick = () => joinCrew(show));
     v.querySelector('#leave') && (v.querySelector('#leave').onclick = async () => { if(await M.ask('Leave this crew?', '', 'Leave')){ M.saveMe({crew:null}); M.go('crews','all'); } });

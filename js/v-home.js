@@ -102,7 +102,7 @@ M.views.home = v => {
   M.claimInvites && setTimeout(M.claimInvites, 400);
   { const pc = M.pendingCrew && M.pendingCrew(); if(pc && !S.local){ setTimeout(()=>M.go('crews', pc), 300); } }
   if(M.pendingVs && M.pendingVs() && !S.local) setTimeout(()=>M.resolveVs(), 300);
-  S.live = ['profiles','battles','videos','priv','notes','wall','likes','stories','polls','pvotes'];
+  S.live = ['profiles','battles','videos','priv','notes','wall','likes','stories','polls','pvotes','cchat'];
   const me = S.me, lv = M.levelOf(me.xp||0), rk = M.rankOf(me.mmr||1000);
   const ends = M.seasonEnds(); const daysLeft = Math.ceil((ends-Date.now())/864e5);
   const set = M.dailySet(), d = M.daily();
@@ -127,6 +127,7 @@ M.views.home = v => {
     <a href="#create"><span class="e">➕</span>Post</a>
   </div>
 
+  ${M.weekCard?M.weekCard():''}${M.crewUnread&&M.crewUnread()?`<a class="card li cchome" href="#crews">💬 <div style="flex:1"><b>${M.crewUnread()} new in your crew chat</b><div class="small muted">[${M.esc(M.crewOf(S.uid).tag)}] ${M.esc(M.crewOf(S.uid).name)}</div></div><span>→</span></a>`:''}
   ${M.suggestCard?M.suggestCard():''}
   ${M.pollPeek?M.pollPeek():''}
   ${(()=>{ // only ONE nudge at a time, most important first

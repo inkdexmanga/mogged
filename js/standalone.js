@@ -92,7 +92,7 @@ const authView = (mode='login', note='') => new Promise(res => {
   draw();
 });
 
-M.SA_logout = async (toLogin) => { if(sb && !toLogin) await sb.auth.signOut(); if(toLogin) try{ sessionStorage.setItem('mogged.forceLogin','1'); }catch(e){} location.reload(); };
+M.SA_logout = async (toLogin) => { M.SA_clearWarm?.(); if(sb && !toLogin) await sb.auth.signOut(); if(toLogin) try{ sessionStorage.setItem('mogged.forceLogin','1'); }catch(e){} location.reload(); };
 M.SA_changePw = () => {
   const box = M.modal(`<h2>Change password</h2><label class="f">New password<input type="password" id="np" minlength="8" style="width:100%;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:11px 13px;min-height:44px"></label><p class="small red" id="nm"></p><div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn p" id="ns">Save</button></div>`);
   box.querySelector('#ns').onclick = async () => { const pw = box.querySelector('#np').value; if(pw.length<8) return box.querySelector('#nm').textContent='At least 8 characters.'; const {error} = await sb.auth.updateUser({password:pw}); if(error) return box.querySelector('#nm').textContent=error.message; M.close(); M.toast('Password updated','ok'); };
@@ -102,7 +102,7 @@ M.SA_changePw = () => {
 const sessionP = (async () => {
   if(!sb) return null;
   const {data} = await sb.auth.getSession(); session = data.session;
-  sb.auth.onAuthStateChange((ev, s) => { session = s; if(ev==='PASSWORD_RECOVERY') setTimeout(M.SA_changePw, 800); if(ev==='SIGNED_OUT') location.reload(); });
+  sb.auth.onAuthStateChange((ev, s) => { session = s; if(ev==='PASSWORD_RECOVERY') setTimeout(M.SA_changePw, 800); if(ev==='SIGNED_OUT'){ M.SA_clearWarm(); location.reload(); } });
   let force = false; try{ force = sessionStorage.getItem('mogged.forceLogin')==='1'; sessionStorage.removeItem('mogged.forceLogin'); }catch(e){}
   if(session) return session;
   if(!force && M.deviceSave()) { window.MOGGED_DEVICE = true; return null; }
@@ -123,6 +123,25 @@ const snapOf = (path, data) => ({id:segs(path).at(-1), exists:!!data, data:()=>d
 
 /* local cache so our own writes show instantly, then everything re-syncs from the server */
 const cache = new Map(); const listeners = new Set();
+/* warm start: public feeds and your own data are kept in IndexedDB on this device, so the app draws
+   instantly on the next visit while the live data loads behind it */
+const WARM = c => ['profiles','crews','verified','polls','posts','videos','battles','limited','follows','notifications','wall','stories'].includes(c) || c === 'data/users/' + session?.user?.id;
+const warmCols = new Set(); let warmKey = null;
+const idb = () => new Promise((res, rej) => { const r = indexedDB.open('mogged-warm', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const idbDo = async (mode, f) => { const d = await idb(); return new Promise((res, rej) => { const t = d.transaction('s', mode); const q = f(t.objectStore('s')); t.oncomplete = () => { res(q?.result); d.close(); }; t.onerror = () => { rej(t.error); d.close(); }; }); };
+async function loadWarm(){
+  if(!session || !window.indexedDB) return; warmKey = 'u:' + session.user.id;
+  try{ const w = await Promise.race([idbDo('readonly', st => st.get(warmKey)), new Promise(r => setTimeout(r, 800))]);
+    if(!w || Date.now() - w.at > 14*864e5) return;
+    for(const [k, v] of w.rows) if(!cache.has(k)) cache.set(k, v);
+    w.cols.forEach(c => warmCols.add(c));
+  }catch(e){}
+}
+let warmT = null; const synced = new Set();
+const saveWarm = () => { if(!warmKey) return; clearTimeout(warmT); warmT = setTimeout(() => {
+  const rows = [...cache.entries()].filter(([k]) => synced.has(colOf(k)) && WARM(colOf(k)));
+  idbDo('readwrite', st => st.put({at:Date.now(), cols:[...synced].filter(WARM), rows}, warmKey)).catch(()=>{}); }, 4000); };
+M.SA_clearWarm = () => { try{ indexedDB.deleteDatabase('mogged-warm'); }catch(e){} };
 const fire = () => listeners.forEach(f=>{ try{ f(); }catch(e){} });
 
 async function writeRow(path, data){
@@ -151,14 +170,15 @@ const query = (col, f=[], ord=null, lim=1000) => {
     if(error) throw err('unavailable', error.message);
     for(const k of [...cache.keys()]) if(colOf(k)===col && !data.some(r=>r.path===k) && !pending.has(k)) cache.delete(k);
     for(const r of data) cache.set(r.path, r.data);
+    if(!f.length && WARM(col)){ synced.add(col); saveWarm(); }
   };
-  const run = () => { let rows = [...cache.entries()].filter(([k])=>colOf(k)===col).map(([k,d])=>({k,d})).filter(r=>f.every(c=>match(r.d,c)));
+  const run = (warm) => { let rows = [...cache.entries()].filter(([k])=>colOf(k)===col).map(([k,d])=>({k,d})).filter(r=>f.every(c=>match(r.d,c)));
     if(ord) rows.sort((a,b)=>{ const x=a.d[ord[0]], y=b.d[ord[0]]; return (x>y?1:x<y?-1:0)*(ord[1]==='desc'?-1:1); }); else rows.sort((a,b)=>a.k<b.k?-1:1);
-    rows = rows.slice(0, lim); const docs = rows.map(r=>snapOf(r.k, r.d)); return {docs, size:docs.length, empty:!docs.length, docChanges:()=>[], metadata:meta}; };
+    rows = rows.slice(0, lim); const docs = rows.map(r=>snapOf(r.k, r.d)); return {docs, size:docs.length, empty:!docs.length, docChanges:()=>[], metadata:warm?{...meta, fromCache:true}:meta}; };
   return {
     where:(a,b,c)=>query(col,[...f,[a,b,c]],ord,lim), orderBy:(a,d)=>query(col,f,[a,d||'asc'],lim), limit:n=>query(col,f,ord,n),
     async get(){ await pull(); return run(); },
-    onSnapshot(next, onErr){ return watch({col, pull}, () => next(run()), onErr); }
+    onSnapshot(next, onErr){ return watch({col, pull}, w => next(run(w)), onErr); }
   };
 };
 const colRef = c => Object.assign(query(c), {path:c, doc:id=>docRef(c+'/'+(id||M.rid())), async add(d){ const r = docRef(c+'/'+M.rid()); await r.set(d); return r; }});
@@ -171,6 +191,7 @@ function watch(t, emit, onErr){
   const refresh = async () => { try{ if(t.col) await t.pull(); else await docRef(t.path).get(); if(alive) emit(); }catch(e){ console.warn(e); } };
   const local = () => { if(alive) emit(); };
   listeners.add(local);
+  if(t.col && warmCols.has(t.col)) setTimeout(() => { if(alive) emit(true); }, 0);
   refresh();
   if(!channels.has(key)){
     const filter = t.col ? `col=eq.${t.col}` : `path=eq.${t.path}`;
@@ -225,7 +246,8 @@ sample.json = async (input, opts) => { const {text} = await callAI(input, opts);
 sample.limits = async () => ({images:true});
 
 /* ---------------- the claude.use() bridge the rest of the app already speaks ---------------- */
-window.claude = { use: async name => { const s = await sessionP; if(!s || !sb) return null;
+const warmP = sessionP.then(loadWarm);
+window.claude = { use: async name => { const s = await sessionP; if(!s || !sb) return null; await warmP;
   return ({db, user, assets, sample: C.aiEnabled===false ? null : sample})[name] ?? null; } };
 
 if(!ready) setTimeout(()=>{ const v = M.$('#view'); if(v && !M.S.ready && !window.MOGGED_DEVICE) v.insertAdjacentHTML('afterbegin', '<p class="note" style="max-width:640px;margin:0 auto 16px">This site isn\'t connected to its database yet (config.js is empty), so it runs in device-only mode. See README step 3.</p>'); }, 1500);

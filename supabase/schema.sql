@@ -191,3 +191,44 @@ begin
 end $$;
 revoke all on function public.app_stats() from public, anon;
 grant execute on function public.app_stats() to authenticated;
+
+-- ============ crew group chat (Dec 2026) ============
+-- crew group chats: only crew members can read or post
+create or replace function public.is_crew_member(c text) returns boolean language sql stable security definer set search_path = public as $$
+  select c is not null and c <> ''
+    and exists (select 1 from public.docs where path = 'profiles/' || auth.uid()::text and data->>'crew' = c)
+    and not exists (select 1 from public.docs where path = 'crews/' || c and coalesce(data->'kicked', '[]'::jsonb) ? auth.uid()::text)
+$$;
+grant execute on function public.is_crew_member(text) to authenticated;
+
+create or replace function public.can_read(p text, d jsonb) returns boolean language sql stable as $$
+  select case
+    when auth.uid() is null then false
+    when p like 'data/users/%'    then seg(p,3) = auth.uid()::text
+    when p like 'reports/%'       then seg(p,2) = auth.uid()::text or is_app_owner()
+    when p like 'feedback/%'      then seg(p,2) = auth.uid()::text or is_app_owner()
+    when p like 'dms/%'           then d->>'from' = auth.uid()::text or d->>'to' = auth.uid()::text
+    when p like 'notifications/%' then d->>'to' = auth.uid()::text or d->>'from' = auth.uid()::text
+    when p like 'crewchat/%'      then is_crew_member(d->>'crew') or is_app_owner()
+    else true
+  end
+$$;
+
+create or replace function public.can_write(p text, row_owner uuid, d jsonb) returns boolean language sql stable as $$
+  select case
+    when auth.uid() is null then false
+    when p like 'bans/%' then is_app_owner()
+    when exists (select 1 from public.docs b where b.path = 'bans/' || auth.uid()::text) then false
+    when p like 'data/users/%' then seg(p,3) = auth.uid()::text
+    when p like 'profiles/%'   then seg(p,2) = auth.uid()::text or is_app_owner()
+    when p like 'views/%'      then seg(p,2) = auth.uid()::text
+    when p like 'reports/%'    then seg(p,2) = auth.uid()::text or is_app_owner()
+    when p like 'verified/%'   then is_app_owner()
+    when p like 'dms/%'        then d->>'from' = auth.uid()::text
+    when p like 'crewchat/%'   then (row_owner = auth.uid() and is_crew_member(d->>'crew')) or is_app_owner()
+    when p like 'battles/%' or p like 'trades/%' or p like 'limited/%' then true
+    when p like 'usernames/%'  then coalesce(d->>'uid', auth.uid()::text) = auth.uid()::text or is_app_owner()
+    when p like 'notifications/%' then d->>'from' = auth.uid()::text or d->>'to' = auth.uid()::text
+    else row_owner = auth.uid() or is_app_owner()
+  end
+$$;

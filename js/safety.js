@@ -82,7 +82,7 @@ const SERIOUS = /sexual|minor/i;
 M.hidden = (kind, id) => S.flags.filter(f => f.k === kind + '-' + id).reduce((s, f) => s + (f.by === S.devUid ? 3 : (f.w||1)), 0) >= 3;
 M.flagWeight = reason => SERIOUS.test(reason) ? 2 : 1;
 // owner tools: delete the reported thing outright
-const COLL = {v:'videos', p:'posts', w:'wall', c:'comments', pr:'products', s:'stories', b:'battles', pl:'polls'};
+const COLL = {v:'videos', p:'posts', w:'wall', c:'comments', pr:'products', s:'stories', b:'battles', pl:'polls', cc:'crewchat'};
 M.removeContent = async (kind, id) => {
   if(!M.isOwner()) return;
   const col = COLL[kind]; if(!col || !id) return M.toast('Open the post to remove it.');

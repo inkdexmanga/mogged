@@ -50,7 +50,7 @@ function profileView(v, uid){
       ${!priv&&M.songChip?(M.songChip(uid,p)||(me&&!S.local?'<button class="songchip add" id="addsong"><span class="sgi">♪</span><span class="sgt">Add a profile song</span></button>':'')):''}</div>
     <div class="pbtns">${me? `<button class="btn" id="edit">Edit profile</button><button class="btn" id="shp">Share profile</button>${!S.local?`<button class="btn" id="ast" aria-label="Add story" style="flex:0 0 44px;padding:0">${M.ic('plus')}</button>`:''}`
        : `<button class="btn ${M.isFollowing(uid)?'':'p'}" id="fol">${M.isFollowing(uid)?'Following':'Follow'}</button>${!S.local?'<button class="btn" id="dmb">Message</button>':''}<button class="btn" id="more" aria-label="More" style="flex:0 0 44px;padding:0">⋯</button>`}</div>
-    ${priv?'':`<div class="row" style="margin-top:14px;gap:6px">${[['Lv '+lv.level],[rk.n],[(p.wins||0)+'W '+(p.losses||0)+'L'],[M.fmtViews(M.viewsOf(uid))+' views'],[M.int(likesRecv)+' likes'],...(me?[[M.int(p.coins)+' coins']]:[])].map(([t])=>`<span class="pill">${esc(t)}</span>`).join('')}</div>
+    ${priv?'':`<div class="row" style="margin-top:14px;gap:6px">${[['Lv '+lv.level],[rk.n],...((p.wins||p.losses)?[[(p.wins||0)+'W '+(p.losses||0)+'L']]:[]),...(M.viewsOf(uid)?[[M.fmtViews(M.viewsOf(uid))+' views']]:[]),...(likesRecv?[[M.int(likesRecv)+' likes']]:[])].map(([t])=>`<span class="pill">${esc(t)}</span>`).join('')}</div>
       <div style="margin-top:10px;max-width:420px"><div class="bar"><i style="width:${lv.pct}%"></i></div><div class="small muted" style="margin-top:4px">${lv.into}/${lv.need} XP to level ${lv.level+1}</div></div>`}
   </section>
   ${!priv&&M.highlightsRow?M.highlightsRow(uid,p,me):''}

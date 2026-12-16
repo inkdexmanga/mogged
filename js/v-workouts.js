@@ -124,11 +124,7 @@ M.views.workouts = (v, param) => {
      <p class="note" style="margin-top:14px">${SAFE}</p>`;
   if(false) body = log.length? `<div class="list">${log.slice(0,60).map(l=>`<div class="li"><span class="red">${M.ic('check')}</span><b style="flex:1">${esc(prog(l.p)?.name||l.p)}</b><span class="small muted">${l.mins} min · ${new Date(l.at).toLocaleDateString()}</span></div>`).join('')}</div>` : '<div class="empty"><b>No sessions yet</b>Finish a program and it shows up here.</div>';
   v.innerHTML = M.head('Workouts','Your blueprint plus safe routines for your jawline, eyes, hair, face and body.') + `
-   <div class="grid g4" style="margin-bottom:18px">
-     <div class="card stat"><b>${wk.length}</b><span>Sessions this week</span></div>
-     <div class="card stat"><b>${mins}</b><span>Minutes this week</span></div>
-     <div class="card stat"><b>${streak}</b><span>Day streak</span></div>
-     <button class="card stat" id="hist" style="text-align:left;cursor:pointer"><b>${log.length}</b><span>All-time sessions · history</span></button></div>
+   <div class="card statstrip"><div><b>${wk.length}</b><span>sessions</span></div><div><b>${mins}</b><span>min this week</span></div><div><b>🔥 ${streak}</b><span>day streak</span></div><button id="hist" class="btn sm">History</button></div>
    <div class="tabs" style="margin-bottom:6px">${tabs.map(([k,l])=>`<button class="chip ${W.tab===k?'on':''}" data-t="${k}">${l}</button>`).join('')}</div>${body}
    ${W.tab==='programs'?`<p class="small muted" style="margin-top:18px">${SAFE}</p>`:''}`;
   v.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{W.tab=b.dataset.t;M.render();});

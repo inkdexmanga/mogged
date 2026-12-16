@@ -110,20 +110,18 @@ function renderResult(v, r, url, hist){
     </div>
   </section>
   <div id="fsbox">${M.faceShapeCard?M.faceShapeCard(r.faceShape, !!url):''}</div>
-  <div class="grid g3" style="margin-top:16px">
-    <div class="card"><h3>Photo quality ${M.fmt(r.quality?.score||0)}/10</h3><div class="small list">${['lighting','angle','sharpness'].map(k=>`<div><b>${k[0].toUpperCase()+k.slice(1)}:</b> <span class="muted">${esc(r.quality?.[k]||'—')}</span></div>`).join('')}<div><b>Filters:</b> <span class="muted">${esc(r.quality?.filters||'none')}</span></div></div>${r.quality?.tip?`<p class="note" style="margin:10px 0 0">${esc(r.quality.tip)}</p>`:''}</div>
-    <div class="card"><h3>Focus areas</h3><div class="list">${(r.focus||[]).map(k=>`<div class="row between"><b>${esc(M.catName(k))}</b><span>${M.fmt(r.categories[k]?.score||0)}</span></div>`).join('')||'<span class="muted small">None flagged</span>'}</div><button class="btn p" id="plan" style="margin-top:14px;width:100%">Make my 30-day plan</button></div>
-    <div class="card"><h3>Keep it real</h3><p class="small muted" style="margin:0">This is AI feedback on one photo, not a verdict on you. Bone structure doesn't change with habits. Skin, grooming, hair, fitness, style and how you take photos do. Your plan focuses on those.</p></div>
-  </div>
-  <div class="sec"><h2>Full breakdown</h2></div>
-  <div class="grid g2">${sorted.map(([k,c])=>`<div class="card">
-    <div class="row between"><h3 style="margin:0">${esc(M.catName(k))}</h3><span style="font-family:var(--fd);font-size:30px">${M.fmt(c.score)}<span class="muted" style="font-size:16px">/10</span></span></div>
-    <div class="bar" style="margin:10px 0"><i style="width:${c.score*10}%"></i></div>
+  <section class="card" style="margin-top:16px"><div class="row between" style="flex-wrap:nowrap;gap:12px"><div><div class="small muted">Work on these first</div><b style="font-size:17px">${(r.focus||[]).map(k=>esc(M.catName(k))).join(' · ')||'Nothing flagged'}</b></div><button class="btn p" id="plan">Make my plan</button></div></section>
+  <div class="sec"><h2>Full breakdown</h2><span class="small muted">Tap any part for details</span></div>
+  ${sorted.map(([k,c])=>`<details class="fold"><summary><div style="flex:1;min-width:0"><div class="row between" style="flex-wrap:nowrap"><b>${esc(M.catName(k))}</b><span style="font-family:var(--fd);font-size:22px">${M.fmt(c.score)}</span></div><div class="bar" style="margin-top:6px"><i style="width:${c.score*10}%"></i></div></div></summary><div class="fbody">
     <div class="row" style="margin-bottom:8px">${confPill(c.confidence)}</div>
     <p class="small">${esc(c.explanation)}</p>
     ${c.strengths?.length?`<div class="small"><b class="red">Strengths</b><ul style="margin:4px 0 8px;padding-left:18px">${c.strengths.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>`:''}
     ${c.improvements?.length?`<div class="small"><b>Try</b><ul style="margin:4px 0 0;padding-left:18px">${c.improvements.map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>`:''}
-  </div>`).join('')}</div>`;
+  </div></details>`).join('')}
+  <details class="fold" style="margin-top:16px"><summary><b>About this score</b><span class="small muted">photo quality ${M.fmt(r.quality?.score||0)}/10</span></summary><div class="fbody">
+    <div class="card"><h3>Photo quality ${M.fmt(r.quality?.score||0)}/10</h3><div class="small list">${['lighting','angle','sharpness'].map(k=>`<div><b>${k[0].toUpperCase()+k.slice(1)}:</b> <span class="muted">${esc(r.quality?.[k]||'—')}</span></div>`).join('')}<div><b>Filters:</b> <span class="muted">${esc(r.quality?.filters||'none')}</span></div></div>${r.quality?.tip?`<p class="note" style="margin:10px 0 0">${esc(r.quality.tip)}</p>`:''}</div>
+    <p class="small muted" style="margin:12px 0 0">This is AI feedback on one photo, not a verdict on you. Bone structure doesn't change with habits. Skin, grooming, hair, fitness, style and how you take photos do. Your plan focuses on those.</p>
+  </div></details>`;
   v.querySelector('#back').onclick = () => { A.result=null; A.blob=null; if(A.url&&A.url.startsWith('blob:')) URL.revokeObjectURL(A.url); A.url=''; M.render(); };
   M.facePhoto = url || null;
   if(!r.faceShape && url && M.landmarks){ fetch(url).then(x=>x.blob()).then(M.landmarks).then(L=>{ if(!L) return; const box=v.querySelector('#fsbox'); if(box) box.innerHTML=M.faceShapeCard(M.faceShapeOf(L.Q), true); }).catch(()=>{}); }

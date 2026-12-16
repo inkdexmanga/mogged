@@ -13,10 +13,10 @@ M.storyBar = () => {
   if(S.local || !S.me?.username) return '';
   const g = byUser(); const mine = g[S.uid];
   const others = Object.keys(g).filter(u=>u!==S.uid && (M.isFollowing(u) || u===S.devUid)).sort((a,b)=>allSeen(g[a])-allSeen(g[b]) || g[b].at(-1).at-g[a].at(-1).at);
+  if(!others.length && !mine) return '';  // nothing to watch: the bar only takes space (add a story from +)
   return `<div class="stbar">
     <button class="stb" data-story="${mine?S.uid:'new'}"><span style="position:relative"><span class="ring ${mine&&allSeen(mine)?'seen':''}" style="${mine?'':'background:#222'}"><span>${M.av(S.uid,62)}</span></span>${mine?'':'<span class="addp">+</span>'}</span><b>${mine?'Your story':'Add story'}</b></button>
     ${others.map(u=>`<button class="stb" data-story="${esc(u)}"><span class="ring ${allSeen(g[u])?'seen':''}"><span>${M.av(u,62)}</span></span><b>${esc(M.name(u))}</b></button>`).join('')}
-    ${!others.length?`<div class="small muted" style="align-self:center;max-width:220px">Follow people to see their stories here.</div>`:''}
   </div>`;
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-story]'); if(!b) return; e.preventDefault(); const u = b.dataset.story; if(u==='new') M.newStory(); else M.viewStories(u); });

@@ -99,9 +99,11 @@ const CI = {a:'front', x:null, y:null};
 M.checkinTab = el => {
   const cs = M.checkins(); const d = M.ciDue();
   const every = M.ciEvery();
-  const head = `<div class="card" style="margin-bottom:16px"><div class="row between"><div><h3 style="margin:0">Angle check-ins</h3><div class="small muted">${d.first?'No check-ins yet':d.due?`<span class="red">Due now</span>`:`Next one in ${d.days} day${d.days>1?'s':''} (${new Date(d.next).toLocaleDateString()})`} · streak ${S.me.ciStreak||0} · best ${S.me.ciBest||0}</div></div>
-    <div class="row"><label class="small muted" for="cf">Remind me</label><select id="cf" style="width:auto"><option value="7" ${every===7?'selected':''}>Every week</option><option value="14" ${every===14?'selected':''}>Every 2 weeks</option></select><button class="btn ${d.due?'p':''}" data-ci-start>${d.due?'Start check-in':'Check in early'}</button>${cs.length>=2?'<button class="btn" data-ba>Before / after</button>':''}</div></div>
-    <p class="small muted" style="margin:10px 0 0">MOGGED reminds you on Home and Glow-Up whenever you open the app and a check-in is due. Checking in on time keeps your streak, and every 4th in a row pays a <span class="coin">100</span> bonus.</p></div>`;
+  const head = `<div class="card" style="margin-bottom:16px"><div class="row between" style="flex-wrap:nowrap;gap:12px"><div><h3 style="margin:0">Angle check-ins</h3><div class="small muted">${d.first?'Take photos from the same angles to see real progress':d.due?`<span class="red">Due now</span>`:`Next one in ${d.days} day${d.days>1?'s':''}`}${S.me.ciStreak?` · 🔥 ${S.me.ciStreak} in a row`:''}</div></div>
+    <button class="btn ${d.due||d.first?'p':''}" data-ci-start>${d.due||d.first?'Check in':'Check in early'}</button></div>
+    <details class="mini"><summary class="small muted">Reminder &amp; rewards</summary><div class="row" style="margin-top:8px"><label class="small muted" for="cf">Remind me</label><select id="cf" style="width:auto"><option value="7" ${every===7?'selected':''}>Every week</option><option value="14" ${every===14?'selected':''}>Every 2 weeks</option></select></div>
+    <p class="small muted" style="margin:8px 0 0">Checking in on time keeps your streak, and every 4th in a row pays a <span class="coin">100</span> bonus. Best streak: ${S.me.ciBest||0}.</p></details>
+    ${cs.length>=2?'<button class="btn sm" data-ba style="margin-top:10px">Compare before / after</button>':''}</div>`;
   if(!cs.length){ el.innerHTML = head + `<div class="empty"><b>Start your angle library</b>Front, both 45° angles, both profiles and an optional full-body shot. Repeating the same angles is what makes real progress visible.</div>`; bind(el); return; }
   if(!CI.x || !cs.some(c=>c.id===CI.x)) CI.x = cs[0].id; if(!CI.y || !cs.some(c=>c.id===CI.y)) CI.y = cs.at(-1).id;
   const X = cs.find(c=>c.id===CI.x), Y = cs.find(c=>c.id===CI.y);

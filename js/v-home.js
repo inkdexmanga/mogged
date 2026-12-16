@@ -86,12 +86,13 @@ M.startCard = () => {
     ...(me.adult&&!S.local?[['Opt in to Mog Battles', !!me.battleOptIn, '', '#battles']]:[]),
     ...(!S.local?[['Post a short or profile update', S.data.videos.some(v=>v.uid===S.uid)||(S.data.wall||[]).some(w=>w.uid===S.uid), '', '#create']]:[])];
   const done = steps.filter(x=>x[1]).length;
-  if(me.startDone || done===steps.length && me.startDone){ return quick(pending); }
-  return `<section class="card" style="margin-top:16px"><div class="row between"><div><h3 style="margin:0">Getting started</h3><div class="small muted">${done}/${steps.length} done · finish all for <span class="coin">150</span> + 100 XP</div></div>${done===steps.length?'<button class="btn p" id="gsClaim">Claim reward</button>':''}</div>
-    <div class="bar" style="margin:12px 0"><i style="width:${done/steps.length*100}%"></i></div>
-    <div class="grid g2" style="gap:8px">${steps.map(([l,ok,attr,href])=>ok? `<div class="li" style="opacity:.55"><span class="red">${M.ic('check')}</span><span style="flex:1;text-decoration:line-through">${l}</span></div>`
-      : href? `<a class="li" href="${href}"><span class="muted" style="width:20px;height:20px;border:2px solid #444;border-radius:50%;flex:none"></span><span style="flex:1">${l}</span><span class="red">→</span></a>`
-      : `<button class="li" ${attr} style="cursor:pointer;text-align:left"><span class="muted" style="width:20px;height:20px;border:2px solid #444;border-radius:50%;flex:none"></span><span style="flex:1">${l}</span><span class="red">→</span></button>`).join('')}</div></section>`;
+  if(me.startDone) return '';
+  const next = steps.find(x=>!x[1]);
+  // compact: progress + the ONE next step (no long checklist)
+  return `<section class="card nextup"><div class="row between" style="flex-wrap:nowrap;gap:10px"><div><div class="small muted">Getting started · ${done} of ${steps.length}</div><b style="font-size:17px">${next?esc(next[0]):'All done!'}</b></div>
+    ${next? (next[3]? `<a class="btn p" href="${next[3]}">Go</a>` : `<button class="btn p" ${next[2]}>Go</button>`) : '<button class="btn p" id="gsClaim">Claim</button>'}</div>
+    <div class="bar" style="margin-top:12px"><i style="width:${done/steps.length*100}%"></i></div>
+    <div class="small muted" style="margin-top:6px">Finish all ${steps.length} for <span class="coin">150</span> + 100 XP</div></section>`;
 };
 const quick = pending => `<div class="grid g4" style="margin-top:16px">
     ${[['glowup','Check-ins','Your angle timeline'],['battles','Mog Battle',pending?`${pending} challenge${pending>1?'s':''} waiting`:'Find an opponent'],['workouts','Workouts','Your blueprint & routines'],['shorts','Shorts','What everyone\'s posting']].map(([r,t,sub])=>`<a href="#${r}" class="card" style="display:flex;gap:12px;align-items:center"><span style="color:var(--red)">${M.ic(r==='shorts'?'shorts':r==='workouts'?'workouts':r)}</span><span><b>${t}</b><br><span class="small muted">${esc(sub)}</span></span></a>`).join('')}
@@ -110,57 +111,50 @@ M.views.home = v => {
   const firstA = S.priv.filter(x=>x.kind==='analysis').sort((a,b)=>a.at-b.at)[0];
   const myB = S.data.battles.filter(b=>(b.p1===S.uid||b.p2===S.uid)).slice(0,4);
   const pending = S.data.battles.filter(b=>b.status==='challenge' && b.target===S.uid).length;
-  const vids = S.data.videos.filter(x=>!M.hidden('v',x.id)&&!M.blocked(x.uid)&&x.vis!=='followers'&&(x.uid===S.uid||M.visible(x.uid,'videos'))&&(x.uid===S.uid||M.isFollowing(x.uid)||M.inAudience(x))).map(x=>({x,r:M.reach(x)})).sort((a,b)=>(b.r.tier==='featured')-(a.r.tier==='featured') || b.r.eng-a.r.eng || b.x.at-a.x.at).slice(0,6).map(o=>o.x);
   const bgx = M.bgOf(me);
-  v.innerHTML = `${M.storyBar()}${M.onlineBar?M.onlineBar():''}
-  <section class="card glow ${bgx.cls}" style="padding:clamp(16px,3vw,26px);${bgx.style}">
-    <div class="homehero">${M.av(S.uid,64)}
-      <div style="flex:1;min-width:0"><div class="small muted">Welcome back</div><div style="font-size:22px;line-height:1.1">${M.nm(S.uid)}</div>
-        <div class="chips"><span class="pill">Lv ${lv.level}</span><span class="pill">${esc(rk.n)}</span>${me.loginStreak?`<span class="pill">🔥 ${me.loginStreak}-day streak</span>`:''}<span class="pill coin">${M.int(me.coins)}</span></div></div></div>
-    <div class="bar" style="margin-top:14px"><i style="width:${lv.pct}%"></i></div><div class="small muted" style="margin-top:4px">${lv.into}/${lv.need} XP to level ${lv.level+1}</div>
+  const doneN = set.filter(c=>d.done.includes(c.id)).length;
+  const { online } = M.onlineNow ? M.onlineNow() : {online:0};
+  // ONE thing to do next, most important first, then at most one extra card
+  const due = M.ciDue?.()?.due;
+  const crewN = M.crewUnread ? M.crewUnread() : 0;
+  const nudges = [M.weekCard?M.weekCard():'',
+    pending ? `<a class="card li nextup" href="#battles"><span style="font-size:24px">⚔️</span><div style="flex:1"><b>${pending} battle challenge${pending>1?'s':''} waiting</b><div class="small muted">Accept or decline</div></div><span class="btn p sm">Open</span></a>` : '',
+    due && (S.me.startDone || M.checkins?.().length) ? M.ciBanner() : '', M.startCard(),
+    crewN ? `<a class="card li nextup" href="#crews"><span style="font-size:24px">💬</span><div style="flex:1"><b>${crewN} new in your crew chat</b><div class="small muted">[${esc(M.crewOf(S.uid).tag)}] ${esc(M.crewOf(S.uid).name)}</div></div><span>→</span></a>` : '',
+    M.pollPeek?M.pollPeek():'', M.suggestCard?M.suggestCard():'', M.recapCard(), M.pushCard?M.pushCard():'', M.installCard?M.installCard():'', M.challengeCard?M.challengeCard():'', M.inviteCard?M.inviteCard():''].filter(h=>h && h.trim());
+  const shown = nudges.slice(0, 2);
+  v.innerHTML = `${M.storyBar()}
+  <section class="card glow homecard ${bgx.cls}" style="${bgx.style}">
+    <div class="homehero">${M.av(S.uid,56)}
+      <div style="flex:1;min-width:0"><div style="font-size:20px;line-height:1.15">Hey ${M.nm(S.uid)}</div>
+        <div class="small muted" style="margin-top:2px">Level ${lv.level}${me.loginStreak?` · 🔥 ${me.loginStreak}-day streak`:''}</div></div></div>
+    <div class="bar" style="margin-top:12px"><i style="width:${lv.pct}%"></i></div><div class="small muted" style="margin-top:4px">${lv.into}/${lv.need} XP to level ${lv.level+1}</div>
   </section>
 
-  <div class="qa">
-    ${me.adult?`<a href="#analysis" class="p"><span class="e">📸</span>Scan my face</a>`:`<a href="#workouts" class="p"><span class="e">📋</span>My plan</a>`}
+  <div class="qa q3">
+    ${me.adult?`<a href="#analysis" class="p"><span class="e">📸</span>Scan face</a>`:`<a href="#workouts" class="p"><span class="e">📋</span>My plan</a>`}
     <a href="#glowup"><span class="e">📈</span>Check-in</a>
-    ${me.adult?`<a href="#battles"><span class="e">⚔️</span>Battle</a>`:`<a href="#shorts"><span class="e">🎬</span>Watch</a>`}
-    <a href="#create"><span class="e">➕</span>Post</a>
+    ${me.adult?`<a href="#battles"><span class="e">⚔️</span>Battle${online>1?`<small>${M.int(online)} online</small>`:''}</a>`:`<a href="#shorts"><span class="e">🎬</span>Watch</a>`}
   </div>
 
-  ${M.weekCard?M.weekCard():''}${M.crewUnread&&M.crewUnread()?`<a class="card li cchome" href="#crews">💬 <div style="flex:1"><b>${M.crewUnread()} new in your crew chat</b><div class="small muted">[${M.esc(M.crewOf(S.uid).tag)}] ${M.esc(M.crewOf(S.uid).name)}</div></div><span>→</span></a>`:''}
-  ${M.suggestCard?M.suggestCard():''}
-  ${M.pollPeek?M.pollPeek():''}
-  ${(()=>{ // only ONE nudge at a time, most important first
-    const due = M.ciDue?.()?.due;
-    const list = [due && (S.me.startDone || M.checkins?.().length) ? M.ciBanner() : '', M.startCard(), M.recapCard(), M.pushCard?M.pushCard():'', M.installCard?M.installCard():'', M.challengeCard?M.challengeCard():'', M.inviteCard?M.inviteCard():''].filter(h=>h && h.trim());
-    if(!list.length) return '';
-    const first = list[0].includes('Getting started') || due ? 0 : (new Date().getDate()) % list.length;
-    return list[first];
-  })()}
-  ${M.spotlight?M.spotlight():''}
+  ${shown.length?`<div class="sec"><h2>Up next</h2></div>${shown.join('')}`:''}
 
-  <div style="margin-top:8px">
-    <section>
-      <div class="sec"><h2>Daily challenges</h2><span class="pill">${M.ic('fire')} ${me.dailyStreak||0}-day streak</span></div>
-      <div class="list">${set.map(c=>{ const done=d.done.includes(c.id); return `<div class="li" style="${done?'opacity:.6':''}">
+  <details class="card dailyc" ${doneN<set.length && !shown.length?'open':''}>
+    <summary><span style="font-size:22px">🎯</span><div style="flex:1"><b>Daily challenges</b><div class="small muted">${doneN} of ${set.length} done${me.dailyStreak?` · 🔥 ${me.dailyStreak}-day streak`:''} · resets at midnight</div></div><span class="ring2" style="--p:${doneN/set.length*100}%">${doneN}/${set.length}</span></summary>
+    <div class="list" style="margin-top:12px">${set.map(c=>{ const done=d.done.includes(c.id); return `<div class="li" style="${done?'opacity:.6':''}">
         <button class="btn sm ${done?'p':''}" data-ch="${c.id}" ${done||c.auto?'disabled':''} aria-label="Mark done" style="width:40px;padding:0">${done?M.ic('check'):''}</button>
-        <div style="flex:1"><b>${esc(c.l)}</b><div class="small muted">+${c.xp} XP · <span class="coin">${c.c}</span>${c.auto&&!done?' · completes when you do it':''}</div></div>
+        <div style="flex:1"><b>${esc(c.l)}</b><div class="small muted">+${c.xp} XP · <span class="coin">${c.c}</span></div></div>
         ${c.auto&&!done?`<a class="btn sm" href="#${({progress:'glowup',tip:'community',review:'shop',battle:'battles'})[c.id]}">Go</a>`:''}</div>`; }).join('')}</div>
-      <p class="small muted" style="margin-top:8px">Finish all four for a bonus. Challenges reset at midnight your time.</p>
-    </section>
-  </div>
+    <p class="small muted" style="margin:10px 0 0">Finish all ${set.length} for a bonus.</p>
+  </details>
 
-  ${(()=>{ const fw = (S.data.wall||[]).filter(w=>(w.uid===S.uid||M.isFollowing(w.uid)||(w.uid===S.devUid&&w.vis!=='followers')) && !M.blocked(w.uid) && !M.hidden('w',w.id) && (w.vis!=='followers'||w.uid===S.uid||M.isFollowing(w.uid))).slice(0,4); return fw.length? `<div class="sec"><h2>Your feed</h2><a href="#profile" class="small red">Post an update</a></div><div class="grid g2" id="hwall">${fw.map(M.wallCard).join('')}</div>` : ''; })()}
-  <div class="sec"><h2>Trending on Mog Shorts</h2><a href="#shorts" class="small red">Watch</a></div>
-  ${vids.length? `<div class="grid g4">${vids.map(x=>`<a href="#shorts" data-vid="${esc(x.id)}" class="card" style="padding:0;overflow:hidden;aspect-ratio:9/14;position:relative">${x.thumb?`<img src="${M.blob(x.thumb)}" alt="" style="width:100%;height:100%;object-fit:cover">`:''}<div style="position:absolute;inset:auto 0 0 0;padding:10px;background:linear-gradient(transparent,#000d)"><b class="small">${esc((x.caption||'').slice(0,60))}</b><div class="small muted">${esc(M.name(x.uid))} · ${M.fmtViews(M.viewCount(x.id))} views · ${M.likeCount('v-'+x.id)} likes</div></div></a>`).join('')}</div>`
-   : `<div class="empty"><b>No shorts yet</b>Be the first to post a glow-up, tip or fit check.<div style="margin-top:12px"><a class="btn p" href="#create">Post a short</a></div></div>`}
+  ${(()=>{ const fw = (S.data.wall||[]).filter(w=>(w.uid===S.uid||M.isFollowing(w.uid)||(w.uid===S.devUid&&w.vis!=='followers')) && !M.blocked(w.uid) && !M.hidden('w',w.id) && (w.vis!=='followers'||w.uid===S.uid||M.isFollowing(w.uid))).slice(0,4); return fw.length? `<div class="sec"><h2>Your feed</h2><a href="#profile" class="small red">Post an update</a></div><div class="grid g2" id="hwall">${fw.map(M.wallCard).join('')}</div>` : `<a class="card li" href="#shorts" style="margin-top:16px"><span style="font-size:22px">🎬</span><div style="flex:1"><b>Watch Shorts</b><div class="small muted">See what everyone is posting</div></div><span>→</span></a>`; })()}
   `;
   v.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>M.completeChallenge(b.dataset.ch));
   v.querySelectorAll('[data-prog]').forEach(b=>b.onclick=()=>M.startProgram(b.dataset.prog));
   v.querySelectorAll('[data-quiz]').forEach(b=>b.onclick=M.openQuiz);
   v.querySelector('#gsClaim')&&(v.querySelector('#gsClaim').onclick=()=>{ if(S.me.startDone) return; M.saveMe({startDone:true}); M.grant(100,150,'Getting started complete'); M.render(); });
   M.bindWall(v);
-  v.querySelectorAll('[data-vid]').forEach(a=>a.onclick=e=>{ e.preventDefault(); M.go('shorts', a.dataset.vid); });
 };
 
 /* ---------- create hub ---------- */
@@ -169,6 +163,7 @@ M.views.create = v => {
   const adult = S.me.adult;
   const opts = [
     ['shorts-up','Upload a short','Glow-up journey, tip, hairstyle, fit or gym video.','shorts'],
+    ...(!S.local?[['story','Add a story','A photo that disappears after 24 hours.','plus']]:[]),
     ['wall','Profile post','Share an update or photo with your followers.','profile'],
     ['progress','Angle check-in','Photos from every angle for your glow-up timeline.','glowup'],
     ...(adult?[['analysis','New AI analysis','Get a fresh 12-category breakdown.','analysis'],['battle','Start a Mog Battle','Ranked or casual 1v1.','battles']]:[]),
@@ -176,6 +171,6 @@ M.views.create = v => {
     ['product','Add a product','Recommend something that helped your glow-up.','shop']];
   v.innerHTML = M.head('Create','What do you want to make?') + `<div class="grid g3">${opts.map(([k,t,d,i])=>`<button class="card" style="text-align:left;cursor:pointer" data-k="${k}"><span style="color:var(--red)">${M.ic(i)}</span><h3 style="margin-top:10px">${t}</h3><p class="muted small" style="margin:0">${d}</p></button>`).join('')}</div>`;
   v.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ const k=b.dataset.k;
-    if(k==='shorts-up') M.uploadShort(); else if(k==='wall') M.go('profile'); else if(k==='workout') M.go('workouts'); else if(k==='progress') M.go('glowup','add'); else if(k==='analysis') M.go('analysis'); else if(k==='battle') M.go('battles'); else if(k==='post') M.go('community','new'); else if(k==='product') M.go('shop','new'); });
+    if(k==='story') M.newStory(); else if(k==='shorts-up') M.uploadShort(); else if(k==='wall') M.go('profile'); else if(k==='workout') M.go('workouts'); else if(k==='progress') M.go('glowup','add'); else if(k==='analysis') M.go('analysis'); else if(k==='battle') M.go('battles'); else if(k==='post') M.go('community','new'); else if(k==='product') M.go('shop','new'); });
 };
 }

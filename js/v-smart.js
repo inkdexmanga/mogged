@@ -123,7 +123,7 @@ M.weekRollover = () => {
 const grade = r => { const pts = Math.min(r.checkins,3)*2 + Math.min(r.workouts,5)*2 + Math.min(r.scans,2) + Math.min(r.battles,5) + (r.streak>=7?3:r.streak>=3?1:0) + (r.xp>=300?2:r.xp>=100?1:0);
   return pts>=16?['S','Locked in. That was a mogger week.']:pts>=11?['A','Strong week. Keep the streak alive.']:pts>=6?['B','Solid start. One more check-in next week moves you up.']:pts>=2?['C','A slow week. Pick one habit and hit it every day.']:['D','You were barely here. This week is a fresh start.']; };
 M.weekCard = () => {
-  const r = S.me?.lastWk; if(!r || r.seen || Date.now() - mondayOf() > 4*DAY) return '';
+  const r = S.me?.lastWk; if(!r || r.seen) return '';
   const [g] = grade(r);
   return `<button class="card wkcard" id="wkopen"><div class="wkg g${g}">${g}</div><div style="flex:1;text-align:left"><b>Your weekly glow-up report</b><div class="small muted">${M.int(r.xp)} XP · ${r.checkins} check-in${r.checkins===1?'':'s'} · ${r.won}/${r.battles} battles won</div></div><span class="pill red">New</span></button>`;
 };

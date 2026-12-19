@@ -1,7 +1,7 @@
 /* MOGGED offline shell: app files load instantly and the app opens offline; data always comes live. */
-const V = 'mogged-8b8c79c3';
+const V = 'mogged-5c653d51';
 const LIB = 'mogged-lib-1';
-const BUNDLE = 'js/app.min.js?v=8b8c79c3';
+const BUNDLE = 'js/app.min.js?v=5c653d51';
 const SHELL = ['./', 'index.html', 'config.js', 'css/app.css', 'manifest.webmanifest', 'icons/icon-192.png', BUNDLE];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== LIB).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

@@ -129,17 +129,15 @@ M.views.home = v => {
       <div style="flex:1;min-width:0"><div style="font-size:20px;line-height:1.15">Hey ${M.nm(S.uid)}</div>
         <div class="small muted" style="margin-top:2px">Level ${lv.level}${me.loginStreak?` · 🔥 ${me.loginStreak}-day streak`:''}</div></div></div>
     <div class="bar" style="margin-top:12px"><i style="width:${lv.pct}%"></i></div><div class="small muted" style="margin-top:4px">${lv.into}/${lv.need} XP to level ${lv.level+1}</div>
+    ${me.adult?`<a href="#analysis" class="btn p block" style="margin-top:14px">📸 Scan my face</a>`:`<a href="#workouts" class="btn p block" style="margin-top:14px">📋 Open my plan</a>`}
   </section>
 
-  <div class="qa q3">
-    ${me.adult?`<a href="#analysis" class="p"><span class="e">📸</span>Scan face</a>`:`<a href="#workouts" class="p"><span class="e">📋</span>My plan</a>`}
-    <a href="#glowup"><span class="e">📈</span>Check-in</a>
-    ${me.adult?`<a href="#battles"><span class="e">⚔️</span>Battle${online>1?`<small>${M.int(online)} online</small>`:''}</a>`:`<a href="#shorts"><span class="e">🎬</span>Watch</a>`}
-  </div>
 
-  ${shown.length?`<div class="sec"><h2>Up next</h2></div>${shown.join('')}`:''}
+  ${M.todayList?M.todayList():''}
 
-  <details class="card dailyc" ${doneN<set.length && !shown.length?'open':''}>
+  ${shown.length?shown.join(''):''}
+
+  <details class="card dailyc">
     <summary><span style="font-size:22px">🎯</span><div style="flex:1"><b>Daily challenges</b><div class="small muted">${doneN} of ${set.length} done${me.dailyStreak?` · 🔥 ${me.dailyStreak}-day streak`:''} · resets at midnight</div></div><span class="ring2" style="--p:${doneN/set.length*100}%">${doneN}/${set.length}</span></summary>
     <div class="list" style="margin-top:12px">${set.map(c=>{ const done=d.done.includes(c.id); return `<div class="li" style="${done?'opacity:.6':''}">
         <button class="btn sm ${done?'p':''}" data-ch="${c.id}" ${done||c.auto?'disabled':''} aria-label="Mark done" style="width:40px;padding:0">${done?M.ic('check'):''}</button>

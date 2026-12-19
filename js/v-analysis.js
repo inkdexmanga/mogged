@@ -148,14 +148,22 @@ const HABITS = [['am','Morning skincare + SPF'],['pm','Night skincare'],['hair',
 
 M.views.glowup = (v, param) => {
   S.live = ['priv'];
-  if(param==='plan') G.tab='plan'; if(param==='checkins') G.tab='checkins'; if(param==='add'){ G.tab='checkins'; S.param=null; setTimeout(M.startCheckin,50); }
-  if(['compare','goals'].includes(G.tab)) G.tab='checkins';
-  const tabs = [['checkins','Check-ins'],['timeline','Timeline'],['habits','Habits'],['plan','Plan & goals']];
-  v.innerHTML = M.head('Glow-Up','Your private progress hub. Check-in photos are only visible to you.') +
-   (G.tab==='checkins'?'':M.ciBanner()) + `<div class="tabs" style="margin-bottom:18px">${tabs.map(([k,l])=>`<button class="chip ${G.tab===k?'on':''}" data-t="${k}">${l}</button>`).join('')}</div><div id="gbody"></div>`;
-  v.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{G.tab=b.dataset.t;M.render();});
-  const body = v.querySelector('#gbody');
-  ({timeline, checkins:M.checkinTab, compare, habits, plan, goals})[G.tab](body);
+  G.open = G.open || new Set();
+  if(param==='plan') G.open.add('plan'); if(param==='habits') G.open.add('habits');
+  if(param==='add'){ S.param=null; setTimeout(M.startCheckin,50); }
+  const hasProgress = S.priv.some(x=>x.kind==='progress') || S.priv.filter(x=>x.kind==='analysis').length>=2;
+  // one page, no second row of tabs: check-ins first, then your progress, the rest folded
+  const fold = (k, icon, title, sub) => `<details class="fold" data-fold="${k}" ${G.open.has(k)?'open':''}><summary><span style="font-size:20px">${icon}</span><div style="flex:1"><b>${title}</b><div class="small muted">${sub}</div></div></summary><div class="fbody" id="gf-${k}"></div></details>`;
+  const hd = habitsDoc(), hToday = (hd.log?.[M.today()]||[]).length, pl = S.priv.find(x=>x.id==='plan');
+  v.innerHTML = M.head('Glow-Up','Your private progress. Check-in photos are only visible to you.') + `<div id="gci"></div>
+    <div class="sec"><h2>More</h2></div>
+    ${hasProgress?fold('progress','📈','Score chart & photo timeline','Day 0 → 30 → 60 → 90'):''}
+    ${fold('habits','✅','Habits',`${hToday} done today · 30-day history`)}
+    ${fold('plan','🗓️','30/60/90-day plan',pl?`${esc(pl.title)} · ${(pl.done||[]).length} tasks done`:'Get a week-by-week plan')}`;
+  M.checkinTab(v.querySelector('#gci'));
+  const fill = {habits, plan, progress:timeline};
+  v.querySelectorAll('[data-fold]').forEach(d=>{ const k=d.dataset.fold; if(d.open) fill[k](v.querySelector('#gf-'+k));
+    d.ontoggle=()=>{ if(d.open){ G.open.add(k); fill[k](v.querySelector('#gf-'+k)); } else G.open.delete(k); }; });
 };
 
 function entries(){ return S.priv.filter(x=>x.kind==='progress').sort((a,b)=>a.at-b.at); }
@@ -239,17 +247,19 @@ function habits(el){
     <div class="row" style="margin-top:12px"><input type="text" id="nh" maxlength="40" placeholder="Add your own habit" style="flex:1"><button class="btn" id="addh">Add</button></div></div>
   <div class="card" style="margin-top:16px"><h3>Last 30 days</h3><div class="scroll"><table style="border-collapse:collapse;font-size:13px;min-width:640px"><thead><tr><th style="text-align:left;padding:4px 8px">Habit</th><th>7d</th><th>30d</th><th style="text-align:left">History</th></tr></thead><tbody>
   ${list.map(([id,l])=>`<tr><td style="padding:6px 8px;white-space:nowrap">${esc(l)}</td><td style="text-align:center"><b>${count(id,7)}</b></td><td style="text-align:center">${count(id,30)}</td><td><div style="display:flex;gap:3px">${days.map(d=>`<span title="${d}" style="width:12px;height:12px;border-radius:3px;background:${(h.log?.[d]||[]).includes(id)?'#FF3030':'#1e1e1e'}"></span>`).join('')}</div></td></tr>`).join('')}</tbody></table></div></div>`;
-  el.querySelectorAll('[data-h]').forEach(b=>b.onclick=async()=>{
-    const id=b.dataset.h; const cur=habitsDoc(); const log={...(cur.log||{})}; const arr=new Set(log[t]||[]);
+  el.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>M.toggleHabit(b.dataset.h));
+  el.querySelector('#addh').onclick = async () => { const l=el.querySelector('#nh').value.trim(); if(!l) return; const cur=habitsDoc(); await M.write(()=>M.myCol().doc('habits').set({kind:'habits', log:cur.log||{}, custom:[...(cur.custom||[]),{id:'c'+M.rid(),l:l.slice(0,40)}]}),'add habit'); };
+}
+M.habitsDoc = habitsDoc; M.HABITS = HABITS;
+M.toggleHabit = async id => {
+    const t = M.today(); const cur=habitsDoc(); const log={...(cur.log||{})}; const arr=new Set(log[t]||[]);
     const adding = !arr.has(id); adding?arr.add(id):arr.delete(id); log[t]=[...arr];
     /* keep 120 days */ Object.keys(log).sort().slice(0,-120).forEach(k=>delete log[k]);
     await M.write(()=>M.myCol().doc('habits').set({kind:'habits', log, custom:cur.custom||[]}),'save habit');
     const map = {am:'skin',pm:'skin',train:'fit',sleep:'sleep',water:'water',groom:'groom',hair:'hair',style:'outfit'};
     if(adding && map[id] && M.dailySet().some(c=>c.id===map[id])) M.completeChallenge(map[id]);
     else if(adding && M.capOk('habit',8)) M.grant(5,0,'Habit done');
-  });
-  el.querySelector('#addh').onclick = async () => { const l=el.querySelector('#nh').value.trim(); if(!l) return; const cur=habitsDoc(); await M.write(()=>M.myCol().doc('habits').set({kind:'habits', log:cur.log||{}, custom:[...(cur.custom||[]),{id:'c'+M.rid(),l:l.slice(0,40)}]}),'add habit'); };
-}
+};
 
 function plan(el){
   const p = S.priv.find(x=>x.id==='plan');

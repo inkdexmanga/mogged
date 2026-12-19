@@ -150,3 +150,34 @@ M.weekReport = () => {
 };
 document.addEventListener('click', e => { if(e.target.closest('#wkopen')){ e.preventDefault(); M.weekReport(); } });
 }
+
+/* ---------- 4. Today: one checklist built from your own plan ----------
+   Tap a row to tick it. It writes the same habit log as Glow-Up › Habits and counts toward daily challenges. */
+{
+const S = M.S, esc = M.esc;
+const brief = arr => (arr||[]).slice(0,3).map(x => String(x).split(/[.(:—–-]/)[0].trim()).filter(Boolean).join(' · ');
+M.todayList = () => {
+  const b = S.priv?.find(x => x.id==='blueprint'), r = b?.routine || {};
+  const due = M.ciDue?.(), h = M.habitsDoc ? M.habitsDoc() : {log:{}}, done = new Set(h.log?.[M.today()]||[]);
+  const hr = new Date().getHours();
+  const items = [
+    ['am', '☀️', 'Morning routine', brief(r.am) || 'Cleanser · moisturizer · SPF'],
+    ['train', '💪', 'Workout', (b?.programs?.length && M.prog?.(b.programs[0])?.name) || 'Any session from your plan', 'workouts'],
+    ['water', '💧', 'Drink 2L of water', ''],
+    ['pm', '🌙', 'Night routine', brief(r.pm) || 'Cleanser · moisturizer'],
+    ['sleep', '😴', '7+ hours of sleep', hr < 12 ? 'Did you get it last night?' : ''],
+  ];
+  // night routine first after 6pm
+  if(hr >= 18) items.splice(0, 0, items.splice(3, 1)[0]);
+  const n = items.filter(i => done.has(i[0])).length;
+  return `<section class="card today"><div class="row between" style="flex-wrap:nowrap"><div><h3 style="margin:0">Today</h3><div class="small muted">${n===items.length?'All done. Nice.':`${n} of ${items.length} done · tap to tick`}</div></div><span class="ring2" style="--p:${n/items.length*100}%">${n}/${items.length}</span></div>
+    ${due?.due && !due.first ? `<a class="trow due" href="#glowup/add"><span class="tck">📸</span><div><b>Progress check-in</b><div class="small muted">Due today · keeps your streak</div></div><span class="pill red">Due</span></a>` : ''}
+    ${items.map(([id, ic, l, sub, link]) => `<button class="trow ${done.has(id)?'on':''}" data-td="${id}"><span class="tck">${done.has(id)?M.ic('check'):ic}</span><div><b>${esc(l)}</b>${sub?`<div class="small muted">${esc(sub)}</div>`:''}</div>${link&&!done.has(id)?`<span class="small red" data-tdgo="${link}">Start →</span>`:''}</button>`).join('')}
+  </section>`;
+};
+document.addEventListener('click', e => {
+  const go = e.target.closest('[data-tdgo]'); if(go){ e.preventDefault(); e.stopPropagation(); M.go(go.dataset.tdgo); return; }
+  const r = e.target.closest('[data-td]'); if(!r) return;
+  r.classList.toggle('on'); M.toggleHabit(r.dataset.td);
+});
+}
